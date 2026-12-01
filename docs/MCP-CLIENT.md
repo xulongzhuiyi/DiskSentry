@@ -31,6 +31,10 @@ PYTHONPATH=src python3 -m disksentry --db /home/<user>/.local/share/disksentry/d
 
 macOS 配置文件：`~/Library/Application Support/Claude/claude_desktop_config.json`。
 
+> 如果 Claude Desktop 进程带 `--user-data-dir=.../Claude-3p`，实际读取的是 `~/Library/Application Support/Claude-3p/claude_desktop_config.json`。两套 profile 的配置互不影响；以运行中进程的 `--user-data-dir` 为准。修改后需完全退出（Cmd+Q）并重启。
+>
+> 本地 stdio MCP 服务器通常出现在 `Settings → Developer`（Local MCP servers）或聊天输入框的工具菜单中；`Settings → Connectors` 主要列远程连接器。
+
 示例（把 `<...>` 换成真实值；**不要把私钥内容写进配置**）：
 
 ```json

@@ -250,3 +250,12 @@
 - 解决方法：部署时同时复制 `config/rules.toml`，或在 `Server.remote_config_path` 指向实际路径。
 - 相关文件：`backend/core/services/plans.py`、`docs/DEPLOY.md`
 - 状态：已解决
+
+## PITFALL-032：Claude Desktop 可能使用 `Claude-3p` 配置目录
+
+- 现象：已把 `disksentry-admin` 写入 `~/Library/Application Support/Claude/claude_desktop_config.json`，但 Claude Desktop 的 Connectors/工具列表里看不到。
+- 原因：Claude Desktop 进程实际使用 `--user-data-dir=/Users/<user>/Library/Application Support/Claude-3p`；同名配置在两套 profile 中，`Claude` 目录里的修改不会被当前进程读取。
+- 解决方法：先确认进程的 `--user-data-dir`，把 `mcpServers` 写入对应目录的 `claude_desktop_config.json`；修改后完全退出（Cmd+Q）并重启。
+- 另外：`Settings → Connectors` 主要列远程连接器；本地 stdio MCP 服务器通常在 `Settings → Developer`（Local MCP servers）或聊天输入框的工具菜单中出现。
+- 相关文件：`~/Library/Application Support/Claude-3p/claude_desktop_config.json`、`docs/MCP-CLIENT.md`
+- 状态：已解决
