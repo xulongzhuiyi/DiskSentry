@@ -12,6 +12,8 @@ from unfold.contrib.filters.admin import (
     RelatedDropdownFilter,
 )
 
+from disksentry.util import human_bytes
+
 from .models import (
     AISettings,
     Alert,
@@ -224,14 +226,26 @@ class ThresholdSettingAdmin(BadgeAdminMixin, UnfoldModelAdmin):
         "server",
         "disk_warn_pct",
         "disk_critical_pct",
-        "dir_growth_min_bytes",
+        "dir_growth_display",
         "dir_growth_pct",
-        "new_dir_min_bytes",
-        "log_growth_min_bytes",
+        "new_dir_display",
+        "log_growth_display",
     )
     list_filter = (("server", RelatedDropdownFilter),)
     search_fields = ("server__name",)
     list_select_related = ("server",)
+
+    @admin.display(description="目录增长阈值")
+    def dir_growth_display(self, obj):
+        return human_bytes(obj.dir_growth_min_bytes)
+
+    @admin.display(description="新增大目录阈值")
+    def new_dir_display(self, obj):
+        return human_bytes(obj.new_dir_min_bytes)
+
+    @admin.display(description="日志增长阈值")
+    def log_growth_display(self, obj):
+        return human_bytes(obj.log_growth_min_bytes)
 
 
 @admin.register(HandlingPolicy)

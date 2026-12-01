@@ -19,6 +19,7 @@
 - 统一 `list_per_page=30`、`list_fullwidth=True`、`show_full_result_count=True`。
 - 使用 `format_html` 生成 Tailwind 徽章；文本自动转义。
 - 补充 `@admin.display(description=...)`，修复属性名直接显示英文表头的问题（如 `Connection label`、`Anomaly count`）。
+- 阈值列表的目录增长/新增大目录/日志增长列改为 `GiB/MiB` 易读格式。
 
 ### 验证（证据）
 
@@ -30,7 +31,6 @@
 
 ### 遗留
 
-- 阈值等数值列目前显示原始字节，可后续改成人类可读格式。
 - 列表过滤器/搜索的具体查询体验可继续按真实数据优化。
 
 ### 相关提交
