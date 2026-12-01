@@ -2,6 +2,41 @@
 
 > 按日期倒序排列，不复制 Git 提交列表。
 
+## 2026-12-02 — Admin 列表页美化
+
+### 目标
+
+让 Django Admin 的列表页不只是“能看”，而是有清晰的过滤、状态徽章和中文表头。
+
+### 完成内容
+
+- 引入 `unfold.contrib.filters.admin` 的 `BooleanRadioFilter`、`ChoicesDropdownFilter`、`RelatedDropdownFilter`、`RangeDateFilter`。
+- 重写列表：
+  - 服务器：名称、连接、启用徽章、最近状态徽章、最近扫描、告警数。
+  - 告警：级别徽章、类型、路径、创建/确认时间。
+  - 扫描快照：状态/截断徽章、异常数、严重异常徽章。
+  - 扫描任务、扫描计划、阈值、策略、AI/通知设置、审计事件。
+- 统一 `list_per_page=30`、`list_fullwidth=True`、`show_full_result_count=True`。
+- 使用 `format_html` 生成 Tailwind 徽章；文本自动转义。
+- 补充 `@admin.display(description=...)`，修复属性名直接显示英文表头的问题（如 `Connection label`、`Anomaly count`）。
+
+### 验证（证据）
+
+- `.venv/bin/python backend/manage.py check`：无问题。
+- 后台测试：18 passed。
+- CLI 测试：78 passed / 1 skipped。
+- `ruff check backend src tests`：通过。
+- 浏览器 1400px：服务器列表表头为 名称/连接/启用/最近状态/最近扫描/告警；告警列表有级别徽章与过滤器；快照列表有异常/严重异常列与过滤器；AI 设置列表有 API Key 状态徽章。
+
+### 遗留
+
+- 阈值等数值列目前显示原始字节，可后续改成人类可读格式。
+- 列表过滤器/搜索的具体查询体验可继续按真实数据优化。
+
+### 相关提交
+
+- 待提交并推送。
+
 ## 2026-12-02 — django-unfold 美化 Admin
 
 ### 目标

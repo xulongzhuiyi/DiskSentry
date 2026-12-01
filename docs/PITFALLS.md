@@ -218,3 +218,19 @@
 - 解决方法：使用项目 `.venv`（Python 3.13.3、Django 5.2.19）；降低 Python/Django 时选择兼容的 Unfold 版本。
 - 相关文件：`pyproject.toml`
 - 状态：已记录
+
+## PITFALL-028：list_display 直接用属性名会出现英文表头
+
+- 现象：Unfold 列表出现 `Connection label`、`Anomaly count` 等英文列名。
+- 原因：`list_display` 指向 model property/方法时，Django 用属性名作为表头；property 没有 `short_description`。
+- 解决方法：在 ModelAdmin 中加 `@admin.display(description="中文")` 方法并放入 `list_display`；或给模型方法加 `@admin.display`。
+- 相关文件：`backend/core/admin.py`
+- 状态：已解决
+
+## PITFALL-029：Unfold 列表过滤器需要安装 contrib.filters
+
+- 现象：`from unfold.contrib.filters.admin import ...` 失败或过滤器不显示。
+- 原因：没有把 `unfold.contrib.filters` 加入 `INSTALLED_APPS`，或没有安装对应模块。
+- 解决方法：`INSTALLED_APPS` 保留 `unfold.contrib.filters`；过滤器使用元组 `("字段", FilterClass)` 写法。
+- 相关文件：`backend/config/settings.py`、`backend/core/admin.py`
+- 状态：已解决
