@@ -105,7 +105,7 @@ cd <remote_project_path> && PYTHONPATH=src python3 -m disksentry \
 
 已提供：
 
-- macOS：`deploy/com.disksentry.scheduler.plist` + `scripts/install-scheduler.sh`（每 5 分钟，安装到 `~/Library/LaunchAgents`）。
+- macOS：`deploy/com.disksentry.scheduler.plist` + `scripts/install-scheduler.sh`（每 5 分钟，安装到 `~/Library/LaunchAgents`）。本机已安装 `com.disksentry.scheduler`，验证 runs=2 / exit 0。
 - Linux：`deploy/disksentry-scheduler.service.example` + `.timer.example`（每 5 分钟）。
 - 手动 cron：
 
@@ -205,4 +205,4 @@ ruff check src tests backend
 - 没有执行器；真实删除、自动清理、回收站操作均需人工/宝塔面板。
 - SQLite 适合单用户低并发；生产部署已提供 PostgreSQL + Gunicorn/Nginx 配置，见 `docs/PRODUCTION.md`。
 - 后台 MCP 已通过真实 stdio 客户端测试；Claude Desktop 需手动添加配置并重启。
-- macOS launchd 安装脚本已提供，但写入 `~/Library/LaunchAgents` 需要用户授权后执行。
+- macOS launchd 已安装并验证；Linux 使用 systemd timer 示例。

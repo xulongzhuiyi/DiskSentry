@@ -18,7 +18,7 @@
   - `run_scan` 在 `HandlingPolicy.mode == auto_plan` 时扫描后自动生成计划。
   - 新增 `/plans/`、`/plans/<id>/`、`/servers/<id>/rules/` 页面；服务器详情可手动生成计划；规则页可对默认禁用规则手动生成。
   - 远程联调：`rotated-logs` 规则在 `/var/log/apt` 生成 16 个候选（42.3 KiB），计划 `plan-c024fa7cb3d0`。
-- **调度**：提供 `scripts/run-scheduler.sh`、`deploy/com.disksentry.scheduler.plist`、`scripts/install-scheduler.sh`（macOS）以及 Linux systemd timer 示例。`run_due_scans` 仍带文件锁。
+- **调度**：提供 `scripts/run-scheduler.sh`、`deploy/com.disksentry.scheduler.plist`、`scripts/install-scheduler.sh`（macOS）以及 Linux systemd timer 示例。`run_due_scans` 仍带文件锁。macOS launchd 已安装并验证（runs=2，exit 0，日志显示“没有到期的扫描计划”）。
 - **后台 MCP**：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。
 - **生产化配置**：
   - `settings.py` 支持 `DISKSENTRY_DB_ENGINE=sqlite|postgres` 与 PostgreSQL 连接参数。
@@ -31,7 +31,7 @@
 ### 遇到的问题
 
 - `/var/log` 不能作为批量清理根（`PathGuard` 拒绝“过于宽泛”），示例规则改为 `/var/log/apt`。
-- 写入 `~/Library/LaunchAgents` 被安全策略拦截，未自动安装 launchd；已提供安装脚本，等待用户执行。
+- 写入 `~/Library/LaunchAgents` 初次被安全策略拦截；用户确认后执行 `scripts/install-scheduler.sh` 完成安装。
 - 远程规则配置必须随 agent 部署，否则 `preview` 找不到 `config/rules.toml`。
 
 ### 验证（证据）
@@ -45,7 +45,6 @@
 
 ### 遗留
 
-- launchd 未安装（需用户授权执行 `./scripts/install-scheduler.sh`）。
 - Claude Desktop 配置未自动修改；需手动添加 `disksentry-admin` 并重启。
 - 默认规则全部禁用；自动计划当前只会记录“无候选”，需用户确认后启用规则。
 - 生产环境未实际上线；只提供配置与文档。

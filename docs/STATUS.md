@@ -25,7 +25,7 @@
 - **auto_plan 已接入**：处理策略为 `auto_plan` 时，扫描后按已启用规则自动生成 `CleanupPlan`；服务器详情/清理计划/规则页面可查看候选和 Dry-run 预览。远程计划联调成功：`rotated-logs` 规则生成 16 个候选（42.3 KiB）。
 - **后台 MCP 真实 stdio 测试**：`initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`）通过，协议 `2025-06-18`，退出码 0。
 - **Admin UI**：Unfold 主题、自定义统计卡片、中文标签、下拉过滤器、状态徽章、分页/全宽列表。
-- **调度**：`run_due_scans` 带文件锁；已提供 macOS launchd plist/安装脚本与 Linux systemd timer 示例。
+- **调度**：`run_due_scans` 带文件锁；macOS launchd 已安装（`com.disksentry.scheduler`，每 5 分钟，已验证 runs=2 / exit 0），并提供 Linux systemd timer 示例。
 - **生产化配置**：SQLite/PostgreSQL 切换、Gunicorn 配置、Nginx/HTTPS 示例、systemd 服务、SQLite 备份脚本与生产清单，见 `docs/PRODUCTION.md`。
 - **测试**：后端 21 项通过；CLI 78 项通过（1 项 macOS `/proc` 跳过）；`ruff check` 通过；浏览器实测服务器详情、计划详情、规则页。
 
@@ -37,7 +37,7 @@
 
 ## 下一步
 
-1. **安装本机定时任务**：执行 `./scripts/install-scheduler.sh`（会写入 `~/Library/LaunchAgents` 并 `launchctl bootstrap`）。该操作因安全策略未自动执行。
+1. **定时任务已安装**：`launchctl print gui/501/com.disksentry.scheduler` 可查看；日志在 `backend/data/logs/scheduler.*.log`。
 2. **接入 Claude Desktop**：按 `docs/BACKEND.md` 第 9 节把 `disksentry-admin` 加到 `claude_desktop_config.json`，重启 Claude Desktop 后测试。
 3. **启用清理规则**：默认 `config/rules.toml` 没有启用规则；确认哪些示例规则可用于自动计划后，把 `enabled` 改为 `true`（仍只生成 Dry-run）。
 4. **生产部署**：按 `docs/PRODUCTION.md` 选择 PostgreSQL + Gunicorn + Nginx/HTTPS，并配置备份。
@@ -54,7 +54,6 @@
 
 ## 阻塞项 / 待决定
 
-- macOS launchd 安装需用户授权；未自动写入 `~/Library/LaunchAgents`。
 - Claude Desktop 配置需用户手动添加并重启。
 - 回收站、旧 pyenv、旧 MySQL 数据、旧备份是否可删，需要用户确认。
 - 生产上线需要实际域名、证书、数据库与备份位置。
