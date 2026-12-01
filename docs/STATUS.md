@@ -16,6 +16,7 @@
 - **回收站已只读审查（2026-12-01）**：`/.Recycle_bin` 16 项、3.7G、43,782 文件；chinapeek/junhuapeek 不在 10-17 全量备份恢复日志，MySQL 建库失败；不建议整体清空，未删除任何内容。详见 `docs/RECYCLE-BIN-REVIEW.md`。
 - **Django 管理后台 v0.2 MVP（2026-12-01）**：Django 5.2 + Admin + Django Ninja + Templates；服务器、扫描计划、阈值、处理策略、AI/通知设置、扫描快照、告警、只读 API、只读后台 MCP、`run_due_scans` 调度命令。后端 18 项测试通过。详见 `docs/BACKEND.md`。
 - 本地开发服务：`http://127.0.0.1:8770`；管理员 `admin`，密码在 `backend/.admin-password`（已 gitignore，请登录后修改）。已有一份“本机演示”快照。
+- GitHub 私有仓库：<https://github.com/xulongzhuiyi/DiskSentry>，`main` 已推送（初始提交 `ac7141c`）。
 - 验证：`pytest` 78 passed / 1 skipped；后端 18 passed；`ruff check` 通过；模拟目录端到端 CLI 与 MCP stdio 通过；浏览器实测仪表盘/详情/Admin/API 文档。
 
 ## 审计关键事实
@@ -41,8 +42,8 @@
 5. 审批后部署 DiskSentry 只读扫描，先 `/var/log`、`/www` 小范围试跑，再全盘。
 6. 在 Claude Desktop 实测只读 MCP（stdio）并记录客户端兼容性。
 7. Stage 6 执行器安全设计（需用户明确批准后才开始）。
-8. 后台下一阶段：远程 agent 一键部署/升级、候选与 Dry-run 预览 UI、PostgreSQL + Gunicorn/Nginx 生产部署、GitHub 仓库。
-9. Git：本地已 `init`，尚无 commit/remote；`gh` 未安装，GitHub 创建需授权。
+8. 后台下一阶段：远程 agent 一键部署/升级、候选与 Dry-run 预览 UI、PostgreSQL + Gunicorn/Nginx 生产部署。
+9. Git：`main` 已推送到私有仓库 `xulongzhuiyi/DiskSentry`；后续变更按需 commit/push。
 
 ## 阻塞项 / 待决定
 
@@ -51,7 +52,6 @@
 - `history_check` 来源、`bt-agent-mcp`/`frps` 暴露面需要安全复核。
 - 知识库 MCP 未在会话中注册，无法直接检索 WeKnora。
 - Claude Desktop MCP 实测尚未进行。
-- GitHub 创建/推送需要 `gh` 或 token；当前环境未安装 `gh`，且没有 remote。
 - 后台生产化（HTTPS、PostgreSQL、Gunicorn/Nginx、备份）尚未实施；当前仅本地 runserver。
 
 ## 继续前注意事项

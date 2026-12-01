@@ -186,3 +186,11 @@
 - 解决方法：`AISettings.api_key_env` 只保存环境变量名；Key 由 `.env`/系统环境提供；页面只显示“是否已配置”。
 - 相关文件：`backend/core/models.py`、`backend/core/services/ai.py`
 - 状态：已按此实现
+
+## PITFALL-024：`gh auth login --with-token` 不认 keychain 里的 token
+
+- 现象：从 `git credential-osxkeychain` 取出的 token 可用于 GitHub API/Git push，但 `gh auth login --with-token` 后 `gh auth status` 仍未登录。
+- 原因：该 token 可能来自其他 Git 客户端，gh 写入/读取认证状态的方式不同；未深究。
+- 解决方法：不依赖 gh 的持久登录，直接用 `GH_TOKEN=<token> gh ...` 调用；Git push 继续走 osxkeychain。不要把 token 写入 remote URL 或提交文件。
+- 相关文件：`docs/STATUS.md`
+- 状态：已绕过

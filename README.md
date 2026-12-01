@@ -169,4 +169,5 @@ python3 -m venv .venv
 
 ## 版本信息
 
-- Current Version: v0.1.0
+- Current Version: v0.2.0
+- GitHub（私有）：<https://github.com/xulongzhuiyi/DiskSentry>
