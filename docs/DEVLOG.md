@@ -19,7 +19,7 @@
   - 新增 `/plans/`、`/plans/<id>/`、`/servers/<id>/rules/` 页面；服务器详情可手动生成计划；规则页可对默认禁用规则手动生成。
   - 远程联调：`rotated-logs` 规则在 `/var/log/apt` 生成 16 个候选（42.3 KiB），计划 `plan-c024fa7cb3d0`。
 - **调度**：提供 `scripts/run-scheduler.sh`、`deploy/com.disksentry.scheduler.plist`、`scripts/install-scheduler.sh`（macOS）以及 Linux systemd timer 示例。`run_due_scans` 仍带文件锁。macOS launchd 已安装并验证（runs=2，exit 0，日志显示“没有到期的扫描计划”）。
-- **后台 MCP**：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。
+- **后台 MCP**：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。已把 `disksentry-admin` 写入 Claude Desktop 配置（备份原文件），待重启应用验证。
 - **生产化配置**：
   - `settings.py` 支持 `DISKSENTRY_DB_ENGINE=sqlite|postgres` 与 PostgreSQL 连接参数。
   - 增加 `DJANGO_BEHIND_PROXY`、`SECURE_SSL_REDIRECT`、HSTS 等环境开关。
@@ -45,7 +45,7 @@
 
 ### 遗留
 
-- Claude Desktop 配置未自动修改；需手动添加 `disksentry-admin` 并重启。
+- Claude Desktop 已写入 `disksentry-admin` 配置；需退出并重启应用后验证工具列表。
 - 默认规则全部禁用；自动计划当前只会记录“无候选”，需用户确认后启用规则。
 - 生产环境未实际上线；只提供配置与文档。
 

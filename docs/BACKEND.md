@@ -173,7 +173,7 @@ Claude Desktop 配置示例（`~/Library/Application Support/Claude/claude_deskt
 
 修改配置后需重启 Claude Desktop。注意：该配置会让 Claude Desktop 启动一个带 Django ORM 权限的本地进程；只读工具本身没有写接口。
 
-已验证：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议版本 `2025-06-18`，退出码 0。Claude Desktop 端的真实进程启动未在本机自动修改其配置，需按上面的片段手动添加并重启。
+已验证：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议版本 `2025-06-18`，退出码 0。本机已把 `disksentry-admin` 写入 Claude Desktop 配置（原文件已备份）；退出并重启 Claude Desktop 后才会加载。
 
 ## 10. 安全
 
@@ -204,5 +204,5 @@ ruff check src tests backend
 - `auto_plan` 已接入后台，但只在扫描后使用**已启用**规则；默认配置没有启用规则。
 - 没有执行器；真实删除、自动清理、回收站操作均需人工/宝塔面板。
 - SQLite 适合单用户低并发；生产部署已提供 PostgreSQL + Gunicorn/Nginx 配置，见 `docs/PRODUCTION.md`。
-- 后台 MCP 已通过真实 stdio 客户端测试；Claude Desktop 需手动添加配置并重启。
+- 后台 MCP 已通过真实 stdio 客户端测试；Claude Desktop 配置已写入，重启应用后验证。
 - macOS launchd 已安装并验证；Linux 使用 systemd timer 示例。
