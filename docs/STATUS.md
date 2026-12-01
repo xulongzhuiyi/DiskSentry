@@ -17,6 +17,7 @@
 - **Django 管理后台 v0.2 MVP（2026-12-01）**：Django 5.2 + Admin + Django Ninja + Templates；服务器、扫描计划、阈值、处理策略、AI/通知设置、扫描快照、告警、只读 API、只读后台 MCP、`run_due_scans` 调度命令。后端 18 项测试通过。详见 `docs/BACKEND.md`。
 - 本地开发服务：`http://127.0.0.1:8770`；管理员 `admin`，密码在 `backend/.admin-password`（已 gitignore，请登录后修改）。已有一份“本机演示”快照。
 - GitHub 私有仓库：<https://github.com/xulongzhuiyi/DiskSentry>，`main` 已推送（初始提交 `ac7141c`）。
+- 后台已登记测试服务器 `root@139.196.139.148:12272`（禁用状态；需先把项目部署到 `/opt/disksentry`，再启用扫描）。
 - 验证：`pytest` 78 passed / 1 skipped；后端 18 passed；`ruff check` 通过；模拟目录端到端 CLI 与 MCP stdio 通过；浏览器实测仪表盘/详情/Admin/API 文档。
 
 ## 审计关键事实

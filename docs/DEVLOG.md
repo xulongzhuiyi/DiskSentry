@@ -43,6 +43,7 @@
 ### 遗留
 
 - GitHub：私有仓库 <https://github.com/xulongzhuiyi/DiskSentry> 已创建，`main` 已推送（初始提交 `ac7141c`）。
+- 本地后台已登记测试服务器 `root@139.196.139.148:12272`（禁用；需先部署项目到 `/opt/disksentry`）。
 - 远程扫描需要目标服务器已有 DiskSentry；尚未做一键 agent 部署。
 - `auto_plan` 未接入后台候选/预览；执行器不存在。
 - 生产化（PostgreSQL、Gunicorn/Nginx、HTTPS、备份）未实施。
