@@ -22,6 +22,7 @@ from ..models import (
     PYTHON_RE,
     Alert,
     AuditEvent,
+    CleanupPlan,
     HandlingPolicy,
     ScanJob,
     ScanSchedule,
@@ -47,14 +48,14 @@ def _ensure_related(server: Server) -> tuple[ScanSchedule, ThresholdSetting, Han
     return schedule, thresholds, policy
 
 
-def _local_db_path(server: Server) -> Path:
+def local_db_path(server: Server) -> Path:
     settings.SERVER_DATA_DIR.mkdir(parents=True, exist_ok=True)
     return settings.SERVER_DATA_DIR / f"server-{server.pk}.db"
 
 
 def _scan_local(server: Server, schedule: ScanSchedule, root: str) -> tuple[dict, bool, str]:
     guard = PathGuard()
-    storage = Storage(str(_local_db_path(server)))
+    storage = Storage(str(local_db_path(server)))
     try:
         result = scan_tree(
             guard,
@@ -79,7 +80,7 @@ def _scan_local(server: Server, schedule: ScanSchedule, root: str) -> tuple[dict
         storage.close()
 
 
-def _validate_remote(server: Server) -> None:
+def validate_remote(server: Server) -> None:
     if server.is_local:
         raise ScanError("本机服务器不需要 SSH")
     if not server.host or not HOST_RE.match(server.host):
@@ -102,6 +103,44 @@ def _validate_remote(server: Server) -> None:
         raise ScanError("远程 Python 命令不合法")
     if not (1 <= int(server.ssh_port) <= 65535):
         raise ScanError("SSH 端口不合法")
+
+
+def remote_exec(server: Server, command: str, *, timeout: int | None = None) -> str:
+    validate_remote(server)
+    ssh = [
+        "ssh",
+        "-p",
+        str(server.ssh_port),
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=15",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        "ServerAliveInterval=30",
+    ]
+    if server.ssh_key_path:
+        ssh += ["-i", os.path.expanduser(server.ssh_key_path)]
+    ssh += [f"{server.ssh_user}@{server.host}", command]
+    try:
+        proc = subprocess.run(
+            ssh,
+            capture_output=True,
+            text=True,
+            timeout=timeout or settings.DISKSENTRY_REMOTE_TIMEOUT,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        limit = timeout or settings.DISKSENTRY_REMOTE_TIMEOUT
+        raise ScanError(f"远程命令超时（{limit}s）") from exc
+    except OSError as exc:
+        raise ScanError(f"无法启动 SSH: {type(exc).__name__}") from exc
+    if proc.returncode != 0:
+        detail = (proc.stderr or "").strip().splitlines()
+        tail = " | ".join(detail[-3:])[:500]
+        raise ScanError(f"远程命令失败（rc={proc.returncode}）: {tail}")
+    return proc.stdout
 
 
 def _remote_command(server: Server, schedule: ScanSchedule, root: str) -> str:
@@ -157,41 +196,9 @@ def _remote_command(server: Server, schedule: ScanSchedule, root: str) -> str:
 
 
 def _scan_remote(server: Server, schedule: ScanSchedule, root: str) -> tuple[dict, bool, str]:
-    _validate_remote(server)
-    ssh = [
-        "ssh",
-        "-p",
-        str(server.ssh_port),
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=15",
-        "-o",
-        "StrictHostKeyChecking=accept-new",
-        "-o",
-        "ServerAliveInterval=30",
-    ]
-    if server.ssh_key_path:
-        ssh += ["-i", os.path.expanduser(server.ssh_key_path)]
-    ssh += [f"{server.ssh_user}@{server.host}", _remote_command(server, schedule, root)]
+    proc_stdout = remote_exec(server, _remote_command(server, schedule, root))
     try:
-        proc = subprocess.run(
-            ssh,
-            capture_output=True,
-            text=True,
-            timeout=settings.DISKSENTRY_REMOTE_TIMEOUT,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise ScanError(f"远程扫描超时（{settings.DISKSENTRY_REMOTE_TIMEOUT}s）") from exc
-    except OSError as exc:
-        raise ScanError(f"无法启动 SSH: {type(exc).__name__}") from exc
-    if proc.returncode != 0:
-        detail = (proc.stderr or "").strip().splitlines()
-        tail = " | ".join(detail[-3:])[:500]
-        raise ScanError(f"远程扫描失败（rc={proc.returncode}）: {tail}")
-    try:
-        payload = json.loads(proc.stdout)
+        payload = json.loads(proc_stdout)
     except ValueError as exc:
         raise ScanError("远程扫描输出不是 JSON") from exc
     if not isinstance(payload, dict) or "run" not in payload:
@@ -301,6 +308,38 @@ def run_scan(server: Server, trigger: str = ScanJob.Trigger.MANUAL) -> ScanJob:
     server.last_error = job.error
     server.save(update_fields=["last_scan_at", "last_status", "last_error"])
     schedule.mark_ran(finished)
+
+    if (
+        policy.mode == HandlingPolicy.Mode.AUTO_PLAN
+        and last_snapshot is not None
+        and last_snapshot.status != ScanSnapshot.Status.ERROR
+    ):
+        try:
+            from .plans import PlanError, create_plan
+
+            plan = create_plan(
+                server,
+                snapshot=last_snapshot,
+                trigger=CleanupPlan.Trigger.AUTO,
+                note="扫描完成后自动生成（Dry-run，仅候选，不删除）",
+            )
+            AuditEvent.objects.create(
+                action="cleanup_plan_auto",
+                server=server,
+                detail={
+                    "plan_id": plan.plan_id,
+                    "status": plan.status,
+                    "file_count": plan.file_count,
+                    "total_bytes": plan.total_bytes,
+                },
+            )
+        except PlanError as exc:
+            logger.warning("auto_plan skipped for %s: %s", server.name, exc)
+            AuditEvent.objects.create(
+                action="cleanup_plan_auto_failed",
+                server=server,
+                detail={"error": str(exc)[:500]},
+            )
 
     AuditEvent.objects.create(
         action="scan",

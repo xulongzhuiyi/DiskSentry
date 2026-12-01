@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% load disksentry_filters %}
+{% block title %}清理计划 · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{% url 'core:dashboard' %}">仪表盘</a> / 清理计划</p>
+    <h1>清理计划（Dry-run）</h1>
+    <p class="muted">所有计划仅供人工审阅，当前版本不包含执行器。</p>
+  </div>
+  <form method="get" class="actions">
+    <select name="server">
+      <option value="">全部服务器</option>
+      {% for item in servers %}
+        <option value="{{ item.pk }}" {% if server_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="button secondary" type="submit">筛选</button>
+  </form>
+</div>
+
+<section class="panel">
+  {% if plans %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>服务器</th><th>计划 ID</th><th>触发</th><th>状态</th><th>候选</th><th>预计释放</th><th>风险</th></tr></thead>
+      <tbody>
+      {% for plan in plans %}
+        <tr>
+          <td>{{ plan.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ plan.server.name }}</td>
+          <td class="mono"><a href="{% url 'core:plan_detail' plan.pk %}">{{ plan.plan_id }}</a></td>
+          <td>{{ plan.get_trigger_display }}</td>
+          <td><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></td>
+          <td>{{ plan.file_count }}</td>
+          <td>{{ plan.total_bytes|human_bytes }}</td>
+          <td>{{ plan.risk }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">暂无清理计划。</p>
+  {% endif %}
+</section>
+{% endblock %}

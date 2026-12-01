@@ -235,3 +235,38 @@ Stage 0 审计发现测试服务器存在 4G swap、3.7G 宝塔回收站、673M 
 - 模板查找需要把 `core/templates` 放入 `TEMPLATES.DIRS`，以便覆盖 `admin/index.html`。
 - Unfold 静态资源在 runserver 下由 staticfiles 提供；生产需 `collectstatic`。
 - 窄视口下侧边栏默认折叠，这是 Unfold 的正常响应式行为。
+
+## ADR-009：`auto_plan` 在后台生成并保存 Dry-run 计划
+
+日期：2026-12-02
+状态：Accepted
+
+### 背景
+
+后台已有处理策略 `auto_plan`，但之前只是字段占位；CLI 已有 `candidates` / `preview`，需要把两者连接起来，同时保持“没有执行器”的安全边界。
+
+### 决定
+
+- 新增 `CleanupPlan` 模型，保存计划 JSON、规则版本、候选文件、分类合计、风险与人工校验项。
+- 本机服务器直接调用 `disksentry.preview.build_plan`；远程服务器通过 SSH 执行 `disksentry preview --json`，再回存后台。
+- `run_scan` 在 `HandlingPolicy.mode == auto_plan` 时，扫描成功后按 `config/rules.toml` 中**已启用**的规则自动生成计划。
+- 手动页面允许对任意规则（包括默认禁用的示例规则）生成计划；默认禁用规则不会参与自动计划。
+- 计划状态只有 `pending_approval` / `empty` / `error`；没有执行动作。
+
+### 原因
+
+- 复用 CLI 已验证的候选/预览逻辑，避免后台重写一套文件遍历。
+- 远程与本地行为一致；远程计划仍由目标服务器自己计算，减少传输与路径差异。
+- 默认禁用规则 + 无执行器，保证自动计划不会变成自动删除。
+
+### 被否决方案
+
+- 在后台用快照 JSON 直接推导候选：快照只保存 Top 目录/大文件，信息不足且会漏文件。
+- 后台直接删除/移动：超出当前安全边界。
+- 自动启用示例规则：默认启用会在用户不知情时产生计划；保持显式启用。
+
+### 后续影响
+
+- 远程服务器必须同时部署 `config/rules.toml`。
+- 自动计划会在每次扫描后执行一次候选遍历；规则根应尽量收敛，避免耗时。
+- 执行器仍需单独设计与批准。

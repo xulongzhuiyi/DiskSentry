@@ -442,6 +442,82 @@ class ScanSnapshot(models.Model):
         return self.anomalies[:3]
 
 
+class CleanupPlan(models.Model):
+    class Trigger(models.TextChoices):
+        MANUAL = "manual", "手动"
+        AUTO = "auto", "扫描后自动"
+
+    class Status(models.TextChoices):
+        PENDING = "pending_approval", "待人工确认"
+        EMPTY = "empty", "无候选"
+        ERROR = "error", "生成失败"
+
+    server = models.ForeignKey(
+        Server, on_delete=models.CASCADE, related_name="plans", verbose_name="服务器"
+    )
+    snapshot = models.ForeignKey(
+        ScanSnapshot,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="plans",
+        verbose_name="关联快照",
+    )
+    plan_id = models.CharField(max_length=64, unique=True, verbose_name="计划 ID")
+    trigger = models.CharField(
+        max_length=20, choices=Trigger.choices, default=Trigger.MANUAL, verbose_name="触发方式"
+    )
+    status = models.CharField(
+        max_length=32, choices=Status.choices, default=Status.PENDING, verbose_name="状态"
+    )
+    rule_version = models.CharField(max_length=64, blank=True, verbose_name="规则版本")
+    rules = models.JSONField(default=list, verbose_name="规则")
+    file_count = models.PositiveIntegerField(default=0, verbose_name="候选文件数")
+    total_bytes = models.BigIntegerField(default=0, verbose_name="预计释放字节")
+    risk = models.CharField(max_length=16, default="low", verbose_name="风险")
+    note = models.TextField(blank=True, verbose_name="备注")
+    payload = models.JSONField(default=dict, verbose_name="计划 JSON")
+    error = models.TextField(blank=True, verbose_name="错误")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["server", "-created_at"])]
+        verbose_name = "清理计划"
+        verbose_name_plural = "清理计划"
+
+    def __str__(self) -> str:
+        return f"{self.server.name} / {self.plan_id}"
+
+    @property
+    def items(self) -> list[dict]:
+        return list(self.payload.get("items") or [])
+
+    @property
+    def category_totals(self) -> dict:
+        return dict(self.payload.get("category_totals") or {})
+
+    @property
+    def roots(self) -> list[str]:
+        return list(self.payload.get("roots") or [])
+
+    @property
+    def verification(self) -> list[str]:
+        return list(self.payload.get("verification") or [])
+
+    @property
+    def earliest_mtime(self):
+        return self.payload.get("earliest_mtime")
+
+    @property
+    def latest_mtime(self):
+        return self.payload.get("latest_mtime")
+
+    @property
+    def is_empty(self) -> bool:
+        return self.status == self.Status.EMPTY or self.file_count == 0
+
+
 class ScanJob(models.Model):
     class Trigger(models.TextChoices):
         MANUAL = "manual", "手动"

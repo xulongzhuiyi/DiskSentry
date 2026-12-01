@@ -107,13 +107,29 @@ SERVER_DATA_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR = BASE_DIR / "core" / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": str(DATA_DIR / "admin.sqlite3"),
-        "OPTIONS": {"timeout": 30},
+_db_engine = os.environ.get("DISKSENTRY_DB_ENGINE", "sqlite").strip().lower()
+if _db_engine in {"postgres", "postgresql"}:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("DISKSENTRY_DB_NAME", "disksentry"),
+            "USER": os.environ.get("DISKSENTRY_DB_USER", "disksentry"),
+            "PASSWORD": os.environ.get("DISKSENTRY_DB_PASSWORD", ""),
+            "HOST": os.environ.get("DISKSENTRY_DB_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("DISKSENTRY_DB_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.environ.get("DISKSENTRY_DB_CONN_MAX_AGE", "60")),
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.environ.get(
+                "DISKSENTRY_DB_PATH", str(DATA_DIR / "admin.sqlite3")
+            ),
+            "OPTIONS": {"timeout": 30},
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -169,6 +185,11 @@ UNFOLD = {
                         "link": reverse_lazy("core:alerts"),
                     },
                     {
+                        "title": "清理计划",
+                        "icon": "cleaning_services",
+                        "link": reverse_lazy("core:plans"),
+                    },
+                    {
                         "title": "系统状态",
                         "icon": "monitor_heart",
                         "link": reverse_lazy("core:status"),
@@ -198,6 +219,11 @@ UNFOLD = {
                         "title": "扫描任务",
                         "icon": "history",
                         "link": reverse_lazy("admin:core_scanjob_changelist"),
+                    },
+                    {
+                        "title": "清理计划",
+                        "icon": "cleaning_services",
+                        "link": reverse_lazy("admin:core_cleanupplan_changelist"),
                     },
                 ],
             },
@@ -265,11 +291,20 @@ CSRF_COOKIE_HTTPONLY = False
 if _env_bool("DJANGO_SECURE_COOKIES", False):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+if _env_bool("DJANGO_BEHIND_PROXY", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD", False)
 
 # DiskSentry-specific settings.
 DISKSENTRY_API_TOKEN = os.environ.get("DISKSENTRY_API_TOKEN", "")
 DISKSENTRY_REMOTE_TIMEOUT = int(os.environ.get("DISKSENTRY_REMOTE_TIMEOUT", "180"))
 DISKSENTRY_AI_TIMEOUT = int(os.environ.get("DISKSENTRY_AI_TIMEOUT", "30"))
+DISKSENTRY_RULES_PATH = Path(
+    os.environ.get("DISKSENTRY_RULES_PATH", str(PROJECT_ROOT / "config" / "rules.toml"))
+)
 DISKSENTRY_SCHEDULER_LOCK = DATA_DIR / "scheduler.lock"
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "disksentry@localhost")

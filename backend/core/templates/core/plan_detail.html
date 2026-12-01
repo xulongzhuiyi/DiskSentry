@@ -1,0 +1,85 @@
+{% extends "core/base.html" %}
+{% load disksentry_filters %}
+{% block title %}{{ plan.plan_id }} · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{% url 'core:plans' %}">清理计划</a> / 详情</p>
+    <h1 class="mono">{{ plan.plan_id }}</h1>
+    <p class="muted">{{ plan.server.name }} · 创建于 {{ plan.created_at|date:"Y-m-d H:i:s" }}</p>
+  </div>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'core:server_detail' plan.server.pk %}">返回服务器</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>计划概览</h2>
+    <span class="badge warning">仅预览，不执行删除</span>
+  </div>
+  <div class="info-grid">
+    <div><span class="label">状态</span><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></div>
+    <div><span class="label">触发方式</span>{{ plan.get_trigger_display }}</div>
+    <div><span class="label">规则版本</span><span class="mono">{{ plan.rule_version|default:"-" }}</span></div>
+    <div><span class="label">规则</span><span class="mono">{{ plan.rules|join:", "|default:"-" }}</span></div>
+    <div><span class="label">候选文件</span>{{ plan.file_count }}</div>
+    <div><span class="label">预计释放</span>{{ plan.total_bytes|human_bytes }}</div>
+    <div><span class="label">风险</span>{{ plan.risk }}</div>
+    <div><span class="label">关联快照</span>{% if plan.snapshot %}#{{ plan.snapshot.pk }} {{ plan.snapshot.root }}{% else %}-{% endif %}</div>
+  </div>
+  {% if plan.note %}<p class="muted">{{ plan.note }}</p>{% endif %}
+  {% if plan.error %}<pre class="error-box">{{ plan.error }}</pre>{% endif %}
+</section>
+
+{% if plan.items %}
+<section class="panel">
+  <div class="panel-head"><h2>候选文件</h2><span class="muted">{{ plan.items|length }} 条</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>路径</th><th>大小</th><th>修改时间</th><th>类型</th><th>规则</th><th>风险</th><th>说明</th></tr></thead>
+      <tbody>
+      {% for item in plan.items %}
+        <tr>
+          <td class="mono">{{ item.path }}</td>
+          <td>{{ item.size|human_bytes }}</td>
+          <td>{{ item.mtime|epoch_date }}</td>
+          <td>{{ item.category }}</td>
+          <td>{{ item.rule_id }}</td>
+          <td>{{ item.risk }}</td>
+          <td class="muted">{{ item.reason|default:"-" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="panel"><p class="empty">没有候选文件。请检查规则配置是否启用、规则根路径是否存在、以及年龄/大小/保留策略。</p></section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>分类合计</h2></div>
+    {% if plan.category_totals %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>数量</th><th>字节</th></tr></thead>
+        <tbody>
+        {% for name, stats in plan.category_totals.items %}
+          <tr><td>{{ name }}</td><td>{{ stats.count }}</td><td>{{ stats.bytes|human_bytes }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="empty">无分类数据。</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>执行前校验（人工）</h2></div>
+    {% if plan.verification %}
+      <ul class="plain-list">{% for item in plan.verification %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% else %}<p class="empty">无校验项。</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

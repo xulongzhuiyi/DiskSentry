@@ -16,6 +16,7 @@ data/
 *.db-shm
 reports/
 plans/
+backups/
 backend/data/
 backend/staticfiles/
 backend/.admin-password

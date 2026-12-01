@@ -1,0 +1,10 @@
+[Unit]
+Description=DiskSentry scheduled scans
+
+[Service]
+Type=oneshot
+User=disksentry
+Group=disksentry
+WorkingDirectory=/opt/disksentry/backend
+EnvironmentFile=/etc/disksentry.env
+ExecStart=/opt/disksentry/.venv/bin/python /opt/disksentry/backend/manage.py run_due_scans

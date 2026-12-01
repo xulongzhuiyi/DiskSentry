@@ -13,6 +13,10 @@
       {% csrf_token %}
       <button class="button" type="submit">立即只读扫描</button>
     </form>
+    <form method="post" action="{% url 'core:server_plan' server.pk %}">
+      {% csrf_token %}
+      <button class="button secondary" type="submit">生成 Dry-run 计划</button>
+    </form>
     <a class="button secondary" href="/admin/core/server/{{ server.pk }}/change/">编辑设置</a>
   </div>
 </div>
@@ -27,9 +31,44 @@
     <div><span class="label">深度 / 预算</span>{% if schedule %}{{ schedule.depth }} 层 / {{ schedule.time_budget }}s / {{ schedule.max_entries }} 条目{% else %}-{% endif %}</div>
     <div><span class="label">处理策略</span>{% if policy %}{{ policy.get_mode_display }}{% else %}仅提醒{% endif %}</div>
     <div><span class="label">磁盘阈值</span>{% if thresholds %}预警 {{ thresholds.disk_warn_pct }}% / 严重 {{ thresholds.disk_critical_pct }}%{% else %}-{% endif %}</div>
-    <div><span class="label">自动清理</span><span class="badge">未启用</span></div>
+    <div><span class="label">自动清理</span>{% if policy.mode == 'auto_plan' %}<span class="badge partial">扫描后自动生成计划</span>{% else %}<span class="badge">未启用</span>{% endif %}</div>
   </div>
   {% if server.last_error %}<pre class="error-box">{{ server.last_error }}</pre>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>清理计划（Dry-run）</h2>
+      <p class="muted">只生成候选与预览，不删除、不移动任何文件。</p>
+    </div>
+    <div class="actions">
+      <a href="{% url 'core:server_rules' server.pk %}">清理规则</a>
+      <a href="{% url 'core:plans' %}?server={{ server.pk }}">全部计划</a>
+    </div>
+  </div>
+  {% if plans %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>计划 ID</th><th>触发</th><th>状态</th><th>候选</th><th>预计释放</th><th>风险</th></tr></thead>
+      <tbody>
+      {% for plan in plans %}
+        <tr>
+          <td>{{ plan.created_at|date:"m-d H:i" }}</td>
+          <td class="mono"><a href="{% url 'core:plan_detail' plan.pk %}">{{ plan.plan_id }}</a></td>
+          <td>{{ plan.get_trigger_display }}</td>
+          <td><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></td>
+          <td>{{ plan.file_count }}</td>
+          <td>{{ plan.total_bytes|human_bytes }}</td>
+          <td>{{ plan.risk }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">暂无计划。处理策略为“自动生成 Dry-run 计划”时，扫描完成后会自动生成；也可点击右上方按钮手动生成。</p>
+  {% endif %}
 </section>
 
 {% if latest_per_root %}

@@ -2,6 +2,58 @@
 
 > 按日期倒序排列，不复制 Git 提交列表。
 
+## 2026-12-02 — 远程 agent、AI、auto_plan、MCP 与生产化
+
+### 目标
+
+完成待办：远程扫描部署、AI 真实 Key 测试、`auto_plan` 接入后台、定时任务、后台 MCP 客户端测试、生产化配置。
+
+### 完成内容
+
+- **远程 agent**：把 `src/disksentry`、`pyproject.toml`、`config/rules.toml` 部署到测试服务器 `/opt/disksentry`；后台服务器记录启用；远程扫描 job #4 成功（快照 #4，0 异常，未截断）。
+- **AI 真实调用**：使用可用的 OpenAI 兼容接口（MiMo，`mimo-v2.6-flash`）对快照 #4 生成分析；Key 只通过临时环境变量注入，未写入数据库/日志。`AISettings` 记录 provider/base_url/model，Key 环境变量名为 `MIMO_API_KEY`。
+- **auto_plan**：
+  - 新增 `CleanupPlan` 模型（迁移 `0003`），保存计划 JSON、规则版本、候选、风险、人工校验项。
+  - 新增 `core/services/plans.py`：本地调用 `build_plan`，远程通过 SSH 调用 `disksentry preview --json`；统一记录到后台。
+  - `run_scan` 在 `HandlingPolicy.mode == auto_plan` 时扫描后自动生成计划。
+  - 新增 `/plans/`、`/plans/<id>/`、`/servers/<id>/rules/` 页面；服务器详情可手动生成计划；规则页可对默认禁用规则手动生成。
+  - 远程联调：`rotated-logs` 规则在 `/var/log/apt` 生成 16 个候选（42.3 KiB），计划 `plan-c024fa7cb3d0`。
+- **调度**：提供 `scripts/run-scheduler.sh`、`deploy/com.disksentry.scheduler.plist`、`scripts/install-scheduler.sh`（macOS）以及 Linux systemd timer 示例。`run_due_scans` 仍带文件锁。
+- **后台 MCP**：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。
+- **生产化配置**：
+  - `settings.py` 支持 `DISKSENTRY_DB_ENGINE=sqlite|postgres` 与 PostgreSQL 连接参数。
+  - 增加 `DJANGO_BEHIND_PROXY`、`SECURE_SSL_REDIRECT`、HSTS 等环境开关。
+  - 新增 `deploy/gunicorn.conf.py`、Nginx/HTTPS 示例、systemd service/timer 示例。
+  - 新增 `scripts/backup.py` / `backup.sh`（SQLite 在线备份 + 14 天保留）。
+  - 新增 `docs/PRODUCTION.md`，更新 `docs/DEPLOY.md`、`docs/BACKEND.md`、`docs/STATUS.md`。
+- **测试**：新增 `backend/core/tests/test_plans.py`；后端 21 项通过；CLI 78 项通过（1 skip）；`ruff check` 通过。
+
+### 遇到的问题
+
+- `/var/log` 不能作为批量清理根（`PathGuard` 拒绝“过于宽泛”），示例规则改为 `/var/log/apt`。
+- 写入 `~/Library/LaunchAgents` 被安全策略拦截，未自动安装 launchd；已提供安装脚本，等待用户执行。
+- 远程规则配置必须随 agent 部署，否则 `preview` 找不到 `config/rules.toml`。
+
+### 验证（证据）
+
+- 远程扫描：job #4 success / snapshot #4 / 0 anomalies / truncated False。
+- AI：快照 #4 生成 1,284 字分析。
+- 远程计划：`plan-c024fa7cb3d0`，16 个候选，42.3 KiB。
+- MCP：`initialize` → `2025-06-18`；5 个只读工具；`list_servers`/`server_summary` `isError=False`。
+- 浏览器：服务器详情、计划详情、规则页均正常；计划页显示候选表与人工校验项。
+- `pytest`：后端 21 passed；CLI 78 passed / 1 skipped；`ruff check` 通过。
+
+### 遗留
+
+- launchd 未安装（需用户授权执行 `./scripts/install-scheduler.sh`）。
+- Claude Desktop 配置未自动修改；需手动添加 `disksentry-admin` 并重启。
+- 默认规则全部禁用；自动计划当前只会记录“无候选”，需用户确认后启用规则。
+- 生产环境未实际上线；只提供配置与文档。
+
+### 相关提交
+
+- 待提交并推送。
+
 ## 2026-12-02 — Admin 列表页美化
 
 ### 目标

@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block title %}清理规则 · {{ server.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{% url 'core:server_detail' server.pk %}">{{ server.name }}</a> / 清理规则</p>
+    <h1>清理规则</h1>
+    <p class="muted mono">{{ rules_path }}</p>
+  </div>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'core:plans' %}?server={{ server.pk }}">清理计划</a>
+  </div>
+</div>
+
+{% if error %}
+<section class="panel"><pre class="error-box">{{ error }}</pre></section>
+{% else %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>规则列表</h2>
+    <span class="muted">规则版本 <span class="mono">{{ summary.version }}</span></span>
+  </div>
+  {% if summary.warnings %}
+    <ul class="plain-list">{% for item in summary.warnings %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>启用</th><th>根路径</th><th>风险</th><th>频率</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for rule in summary.rules %}
+        <tr>
+          <td class="mono">{{ rule.id }}</td>
+          <td>{% if rule.enabled %}<span class="badge success">启用</span>{% else %}<span class="badge">禁用</span>{% endif %}</td>
+          <td class="mono">{{ rule.root }}</td>
+          <td>{{ rule.risk }}</td>
+          <td>{{ rule.frequency }}</td>
+          <td>
+            <form method="post" action="{% url 'core:server_plan' server.pk %}" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="rules" value="{{ rule.id }}">
+              <button class="link-button" type="submit">生成 Dry-run 计划</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">规则配置为空。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">默认禁用的规则也可以手动生成 Dry-run 计划；计划只列出候选文件，不执行删除。自动计划只使用已启用的规则。</p>
+</section>
+{% endif %}
+{% endblock %}

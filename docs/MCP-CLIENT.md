@@ -53,6 +53,26 @@ macOS 配置文件：`~/Library/Application Support/Claude/claude_desktop_config
 
 也可以直接在 Claude Code 的 MCP 配置中注册同样的 `command`/`args`。
 
+### 2.1 后台只读 MCP（Django ORM）
+
+后台 MCP 用本机 Django 数据库查询服务器、快照、告警和计划，不需要 SSH 到单台服务器：
+
+```json
+{
+  "mcpServers": {
+    "disksentry-admin": {
+      "command": "/Users/xulong/Work/Website/DiskSentry/.venv/bin/python",
+      "args": [
+        "/Users/xulong/Work/Website/DiskSentry/backend/manage.py",
+        "mcp_server"
+      ]
+    }
+  }
+}
+```
+
+工具：`list_servers`、`server_summary`、`server_anomalies`、`scan_history`、`latest_report`。全部只读，无 Shell/写入/删除。修改配置后需重启 Claude Desktop。
+
 ## 3. 可用工具
 
 | 工具 | 作用 |
@@ -86,6 +106,8 @@ macOS 配置文件：`~/Library/Application Support/Claude/claude_desktop_config
 | 结果被截断 | 缩小 `limit`/`depth` 或分页 |
 | MCP 启动失败 | 查看 Claude Desktop 的 MCP 日志；stderr 会打印启动横幅与内部错误 |
 
-## 6. 未验证
+## 6. 验证状态
 
-- 尚未在真实 Claude Desktop 中完成端到端接入；本机已用模拟 stdio 消息验证 `initialize`、`tools/list`、`tools/call`。
+- CLI MCP：本机已用模拟 stdio 消息验证 `initialize`、`tools/list`、`tools/call`。
+- 后台 MCP：已用真实 stdio 子进程验证 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。
+- Claude Desktop 端到端：尚未自动修改其配置；需按第 2 节手动添加并重启后验证。

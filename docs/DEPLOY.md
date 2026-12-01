@@ -1,6 +1,6 @@
-# 部署说明（只读阶段）
+# 部署说明（只读 agent）
 
-> 本阶段不安装系统服务、不创建计划任务、不修改宝塔/系统配置。以下步骤只复制代码并运行只读命令。
+> Agent 仍然只读：不安装 systemd 服务、不创建删除任务、不修改系统配置。中央后台部署见 `docs/PRODUCTION.md`。
 
 ## 1. 前置条件
 
@@ -19,6 +19,27 @@ cd /opt/disksentry
 PYTHONPATH=src python3 -m disksentry --version
 PYTHONPATH=src python3 -m disksentry --config config/rules.toml rules validate
 ```
+
+### 2.1 只复制 agent（推荐）
+
+后台只需要 agent 的 `src/`、`pyproject.toml` 和 `config/rules.toml`：
+
+```bash
+tar czf /tmp/disksentry-agent.tgz src pyproject.toml config
+scp -P <ssh-port> /tmp/disksentry-agent.tgz <user>@<host>:/tmp/
+ssh -p <ssh-port> <user>@<host> \
+  'sudo mkdir -p /opt/disksentry && sudo tar xzf /tmp/disksentry-agent.tgz -C /opt/disksentry && sudo chown -R <user>:<user> /opt/disksentry'
+ssh -p <ssh-port> <user>@<host> \
+  'cd /opt/disksentry && PYTHONPATH=src python3 -m disksentry --config config/rules.toml rules validate'
+```
+
+后台 `Server` 记录的默认路径：
+
+- `remote_project_path=/opt/disksentry`
+- `remote_db_path=/opt/disksentry/data/agent.db`
+- `remote_config_path=/opt/disksentry/config/rules.toml`（留空时后台使用此默认值）
+
+远程命令由后台通过 SSH 执行，不使用 `shell=True`，所有参数经过校验与 `shlex.quote`。
 
 ## 3. 首次只读扫描
 
@@ -71,18 +92,28 @@ HIDS 核心数据不能直接删除。官方入口是插件 `set_log`（`logConf
 
 atop 由 `atop-rotate.timer` 每天 00:00 重启并按 `/etc/default/atop` 的 `LOGGENERATIONS` 删除旧文件。测试服务器已把保留期从 28 天调为 14 天，并删除 226M 的 `atop_20261101`；422M → 207M，未重启 atop。详见 `docs/ATOP.md`。
 
+## 5.5 后台远程扫描与 Dry-run 计划
+
+1. 在后台登记服务器：`is_local` 不勾选，填写 host/port/user/key/project/db/config。
+2. 在 `ScanSchedule` 设置扫描根、深度、时间预算和间隔。
+3. 点“立即只读扫描”，后台通过 SSH 执行 agent 的 `scan --json`。
+4. 处理策略选择“自动生成 Dry-run 计划”时，扫描完成后会按 `config/rules.toml` 中**已启用**的规则生成计划。
+5. 也可以打开“清理规则”页，对任意规则（包括默认禁用的示例规则）手动生成计划。
+6. 计划只保存候选、规则版本和人工校验项，不包含执行函数。
+
 ## 6. 升级与卸载
 
 - 升级：替换 `/opt/disksentry` 代码；SQLite 文件保留，schema 兼容（`PRAGMA user_version`）。
 - 卸载：删除 `/opt/disksentry` 与 `~/.local/share/disksentry/` 即可；没有系统服务、定时器或计划任务。
 
-## 7. 本阶段明确不做
+## 7. 当前边界
 
-- 不安装 systemd 服务/timer。
-- 不创建宝塔计划任务。
-- 不修改 logrotate/journald/systemd-tmpfiles。
-- 不执行删除、移动、改名。
-- 不部署 Web 后台、Docker、Node。
+- Agent 不安装 systemd 服务/timer。
+- Agent 不创建宝塔计划任务。
+- Agent 不修改 logrotate/journald/systemd-tmpfiles。
+- Agent 不执行删除、移动、改名。
+- 中央后台可以定时触发只读扫描，并生成 Dry-run 清理计划；仍没有删除执行器。
+- 后台生产部署（PostgreSQL/Gunicorn/Nginx/HTTPS/备份）见 `docs/PRODUCTION.md`。
 
 ## 8. 资源检查
 

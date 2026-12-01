@@ -234,3 +234,19 @@
 - 解决方法：`INSTALLED_APPS` 保留 `unfold.contrib.filters`；过滤器使用元组 `("字段", FilterClass)` 写法。
 - 相关文件：`backend/config/settings.py`、`backend/core/admin.py`
 - 状态：已解决
+
+## PITFALL-030：`/var/log` 不能作为批量清理根
+
+- 现象：规则 `root = "/var/log"` 校验失败：`过于宽泛，不能作为批量清理根路径`。
+- 原因：`PathGuard.check_bulk_root` 为防止误清理，拒绝 `/`、`/var`、`/var/log` 等过宽根。
+- 解决方法：把规则根收敛到具体服务目录（例如 `/var/log/apt`、`/var/log/nginx`），并保留 `keep_newest` 与排除项。
+- 相关文件：`src/disksentry/paths.py`、`config/rules.toml`
+- 状态：已按此调整示例规则
+
+## PITFALL-031：远程 Dry-run 计划需要远程规则文件
+
+- 现象：后台对远程服务器生成计划时报 `规则配置不存在: /opt/disksentry/config/rules.toml`。
+- 原因：远程 `preview` 会读取 `remote_config_path`（默认 `<remote_project_path>/config/rules.toml`）；只部署 `src` 不够。
+- 解决方法：部署时同时复制 `config/rules.toml`，或在 `Server.remote_config_path` 指向实际路径。
+- 相关文件：`backend/core/services/plans.py`、`docs/DEPLOY.md`
+- 状态：已解决

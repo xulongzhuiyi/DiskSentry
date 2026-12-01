@@ -9,8 +9,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import AISettings, Alert, NotificationSettings, ScanJob, Server
+from .models import AISettings, Alert, CleanupPlan, NotificationSettings, ScanJob, Server
 from .services.ai import AIServiceError, analyze_snapshot
+from .services.plans import PlanError, create_plan, rule_summary, rules_path
 from .services.scanning import run_scan
 
 
@@ -59,6 +60,7 @@ def server_detail(request, pk: int):
         "thresholds": getattr(server, "thresholds", None),
         "policy": getattr(server, "policy", None),
         "ai": AISettings.load(),
+        "plans": server.plans.order_by("-created_at")[:5],
     }
     return render(request, "core/server_detail.html", context)
 
@@ -92,6 +94,71 @@ def server_ai_analyze(request, pk: int):
     else:
         messages.success(request, "AI 分析已生成。")
     return redirect("core:server_detail", pk=server.pk)
+
+
+@login_required
+@require_POST
+def server_plan(request, pk: int):
+    server = get_object_or_404(Server, pk=pk)
+    snapshot = server.latest_snapshot
+    note = request.POST.get("note", "").strip()[:500]
+    rule_ids = [item for item in request.POST.getlist("rules") if item] or None
+    try:
+        plan = create_plan(
+            server,
+            snapshot=snapshot,
+            trigger=CleanupPlan.Trigger.MANUAL,
+            rule_ids=rule_ids,
+            note=note or "手动生成（Dry-run，仅候选，不删除）",
+        )
+    except PlanError as exc:
+        messages.error(request, f"计划生成失败：{exc}")
+        return redirect("core:server_detail", pk=server.pk)
+    if plan.status == CleanupPlan.Status.EMPTY:
+        messages.warning(request, plan.note or "没有候选文件。")
+    else:
+        messages.success(
+            request, f"已生成 Dry-run 计划 {plan.plan_id}，候选 {plan.file_count} 个。"
+        )
+    return redirect("core:plan_detail", pk=plan.pk)
+
+
+@login_required
+def server_rules(request, pk: int):
+    server = get_object_or_404(Server, pk=pk)
+    summary = None
+    error = ""
+    try:
+        summary = rule_summary(server)
+    except PlanError as exc:
+        error = str(exc)
+    return render(
+        request,
+        "core/rules.html",
+        {"server": server, "summary": summary, "error": error, "rules_path": rules_path(server)},
+    )
+
+
+@login_required
+def plans(request):
+    queryset = CleanupPlan.objects.select_related("server", "snapshot").order_by("-created_at")
+    server_id = request.GET.get("server")
+    if server_id:
+        queryset = queryset.filter(server_id=server_id)
+    context = {
+        "plans": queryset[:200],
+        "servers": Server.objects.order_by("name"),
+        "server_id": server_id or "",
+    }
+    return render(request, "core/plans.html", context)
+
+
+@login_required
+def plan_detail(request, pk: int):
+    plan = get_object_or_404(
+        CleanupPlan.objects.select_related("server", "snapshot"), pk=pk
+    )
+    return render(request, "core/plan_detail.html", {"plan": plan})
 
 
 @login_required

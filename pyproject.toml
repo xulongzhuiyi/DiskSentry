@@ -19,6 +19,10 @@ web = [
     "django-ninja>=1.4,<2",
     "django-unfold>=0.111,<0.112",
 ]
+prod = [
+    "gunicorn>=23",
+    "psycopg[binary]>=3.2",
+]
 
 [project.scripts]
 disksentry = "disksentry.cli:main"

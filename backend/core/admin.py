@@ -18,6 +18,7 @@ from .models import (
     AISettings,
     Alert,
     AuditEvent,
+    CleanupPlan,
     HandlingPolicy,
     NotificationSettings,
     ScanJob,
@@ -353,6 +354,65 @@ class ScanSnapshotAdmin(BadgeAdminMixin, UnfoldModelAdmin):
         return "0"
 
     def has_add_permission(self, request):
+        return False
+
+
+@admin.register(CleanupPlan)
+class CleanupPlanAdmin(BadgeAdminMixin, UnfoldModelAdmin):
+    list_display = (
+        "created_at",
+        "server",
+        "plan_id",
+        "trigger_badge",
+        "plan_status_badge",
+        "file_count",
+        "total_bytes_display",
+        "risk",
+    )
+    list_filter = (
+        ("server", RelatedDropdownFilter),
+        ("trigger", ChoicesDropdownFilter),
+        ("status", ChoicesDropdownFilter),
+        ("risk", ChoicesDropdownFilter),
+        ("created_at", RangeDateFilter),
+    )
+    search_fields = ("server__name", "plan_id", "rules", "note")
+    readonly_fields = (
+        "server",
+        "snapshot",
+        "plan_id",
+        "trigger",
+        "status",
+        "rule_version",
+        "rules",
+        "file_count",
+        "total_bytes",
+        "risk",
+        "note",
+        "payload",
+        "error",
+        "created_at",
+    )
+    date_hierarchy = "created_at"
+    list_select_related = ("server",)
+
+    @admin.display(description="状态", ordering="status")
+    def plan_status_badge(self, obj):
+        tones = {
+            CleanupPlan.Status.PENDING: "amber",
+            CleanupPlan.Status.EMPTY: "gray",
+            CleanupPlan.Status.ERROR: "red",
+        }
+        return badge(obj.get_status_display(), tones.get(obj.status, "gray"))
+
+    @admin.display(description="预计释放", ordering="total_bytes")
+    def total_bytes_display(self, obj):
+        return human_bytes(obj.total_bytes)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
 

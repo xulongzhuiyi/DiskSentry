@@ -34,7 +34,8 @@ backend/
 │   ├── api.py              # Django Ninja 只读 API
 │   ├── mcp_server.py       # 只读 stdio MCP（Django ORM）
 │   ├── services/
-│   │   ├── scanning.py     # 本地/SSH 扫描编排
+│   │   ├── scanning.py     # 本地/SSH 扫描编排、auto_plan 触发
+│   │   ├── plans.py        # 规则读取、Dry-run 计划生成（本地/远程）
 │   │   ├── thresholds.py   # 每服务器阈值
 │   │   ├── alerts.py       # 由快照生成告警（在 scanning 内）
 │   │   ├── notifications.py# 邮件/Webhook
@@ -59,6 +60,7 @@ backend/
 | `NotificationSettings` | 邮件、Webhook 环境变量名、最低级别 |
 | `ScanSnapshot` | 每次扫描的 JSON 报告（磁盘、目录、大文件、异常、限制） |
 | `ScanJob` | 手动/定时任务状态、耗时、错误 |
+| `CleanupPlan` | Dry-run 清理计划：规则版本、候选文件、分类合计、风险、人工校验项 |
 | `Alert` | 异常告警、确认状态 |
 | `AuditEvent` | 扫描/配置操作审计（不含密钥） |
 
@@ -101,19 +103,25 @@ cd <remote_project_path> && PYTHONPATH=src python3 -m disksentry \
 .venv/bin/python backend/manage.py run_due_scans
 ```
 
-示例（macOS launchd 或 Linux cron，需你自行启用）：
+已提供：
+
+- macOS：`deploy/com.disksentry.scheduler.plist` + `scripts/install-scheduler.sh`（每 5 分钟，安装到 `~/Library/LaunchAgents`）。
+- Linux：`deploy/disksentry-scheduler.service.example` + `.timer.example`（每 5 分钟）。
+- 手动 cron：
 
 ```cron
-*/5 * * * * cd /Users/xulong/Work/Website/DiskSentry && .venv/bin/python backend/manage.py run_due_scans >> backend/data/scheduler.log 2>&1
+*/5 * * * * cd /Users/xulong/Work/Website/DiskSentry && .venv/bin/python backend/manage.py run_due_scans >> backend/data/logs/scheduler.out.log 2>&1
 ```
 
-生产环境优先宝塔计划任务；同一任务只配置一个调度入口。
+同一任务只配置一个调度入口。`run_due_scans` 使用文件锁，重叠执行会跳过。
 
 ## 6. 处理策略与执行器边界
 
 - `manual`：只创建告警，人工处理。
 - `ai_assist`：扫描后对达到最低级别的快照调用 AI 分析（需启用并配置 Key），结果只写入快照，供人工参考。
-- `auto_plan`：当前仅保留策略字段；真正的候选/计划生成可复用 CLI `candidates`/`preview`，尚未接入后台。
+- `auto_plan`：扫描完成后，按 `config/rules.toml` 中已启用的规则自动生成 Dry-run 计划，写入 `CleanupPlan`；没有启用规则时记录“无候选”。
+- 手动计划：服务器详情页“生成 Dry-run 计划”使用已启用规则；“清理规则”页可对任意规则（包括默认禁用的示例规则）生成计划。
+- 计划页展示候选文件、规则版本、分类合计、风险和人工校验项；**不包含执行函数**。
 - `auto_execute`：**不存在**。执行器需先提交威胁模型、设计、测试计划、隔离/恢复方案，并经用户明确批准。
 
 ## 7. AI 设置
@@ -147,6 +155,26 @@ OpenAPI 文档：`/api/docs`。
 
 工具：`list_servers`、`server_summary`、`server_anomalies`、`scan_history`、`latest_report`。全部只读，无 Shell/写入/删除。Claude Desktop 可用 stdio 启动该命令（本地）或通过 SSH 启动。
 
+Claude Desktop 配置示例（`~/Library/Application Support/Claude/claude_desktop_config.json`）：
+
+```json
+{
+  "mcpServers": {
+    "disksentry-admin": {
+      "command": "/Users/xulong/Work/Website/DiskSentry/.venv/bin/python",
+      "args": [
+        "/Users/xulong/Work/Website/DiskSentry/backend/manage.py",
+        "mcp_server"
+      ]
+    }
+  }
+}
+```
+
+修改配置后需重启 Claude Desktop。注意：该配置会让 Claude Desktop 启动一个带 Django ORM 权限的本地进程；只读工具本身没有写接口。
+
+已验证：用真实 stdio 子进程完成 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议版本 `2025-06-18`，退出码 0。Claude Desktop 端的真实进程启动未在本机自动修改其配置，需按上面的片段手动添加并重启。
+
 ## 10. 安全
 
 - 登录：Django auth；仪表盘 `login_required`；Admin 仅 staff/superuser。
@@ -168,12 +196,13 @@ python3 -m pytest tests
 ruff check src tests backend
 ```
 
-当前测试：后端 18 项、CLI 78 项通过（1 项 macOS `/proc` 跳过）。
+当前测试：后端 21 项、CLI 78 项通过（1 项 macOS `/proc` 跳过）。
 
 ## 12. 已知限制 / 下一阶段
 
 - 远程扫描要求目标已有本项目；尚未实现“从后台一键部署 agent”。
-- `auto_plan` 尚未接入后台候选/预览；可在下一阶段复用 `disksentry candidates/preview`。
+- `auto_plan` 已接入后台，但只在扫描后使用**已启用**规则；默认配置没有启用规则。
 - 没有执行器；真实删除、自动清理、回收站操作均需人工/宝塔面板。
-- SQLite 适合单用户低并发；多人/生产部署建议 PostgreSQL + Gunicorn/Nginx。
-- Claude Desktop 与后台 MCP 尚未做真实客户端实测。
+- SQLite 适合单用户低并发；生产部署已提供 PostgreSQL + Gunicorn/Nginx 配置，见 `docs/PRODUCTION.md`。
+- 后台 MCP 已通过真实 stdio 客户端测试；Claude Desktop 需手动添加配置并重启。
+- macOS launchd 安装脚本已提供，但写入 `~/Library/LaunchAgents` 需要用户授权后执行。
