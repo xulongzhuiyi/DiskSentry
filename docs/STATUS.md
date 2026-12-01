@@ -23,7 +23,7 @@
 - **远程扫描验证**：测试服务器 job #4 成功，快照 #4，根 `/`，0 异常，未截断。
 - **AI 真实调用验证**：使用可用 OpenAI 兼容接口（MiMo）对快照 #4 生成 1,284 字分析；Key 仅通过临时环境变量传入，未写入数据库/日志。
 - **auto_plan 已接入**：处理策略为 `auto_plan` 时，扫描后按已启用规则自动生成 `CleanupPlan`；服务器详情/清理计划/规则页面可查看候选和 Dry-run 预览。远程计划联调成功：`rotated-logs` 规则生成 16 个候选（42.3 KiB）。
-- **后台 MCP 真实 stdio 测试**：`initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`）通过，协议 `2025-06-18`，退出码 0。已把 `disksentry-admin` 写入 Claude Desktop 配置，待重启应用后验证。
+- **后台 MCP 真实 stdio 测试**：`initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`）通过，协议 `2025-06-18`，退出码 0。已在 Claude Desktop 中加载 `disksentry-admin`，并实测 `list_servers` 返回两台服务器。
 - **Admin UI**：Unfold 主题、自定义统计卡片、中文标签、下拉过滤器、状态徽章、分页/全宽列表。
 - **调度**：`run_due_scans` 带文件锁；macOS launchd 已安装（`com.disksentry.scheduler`，每 5 分钟，已验证 runs=2 / exit 0），并提供 Linux systemd timer 示例。
 - **生产化配置**：SQLite/PostgreSQL 切换、Gunicorn 配置、Nginx/HTTPS 示例、systemd 服务、SQLite 备份脚本与生产清单，见 `docs/PRODUCTION.md`。
@@ -38,7 +38,7 @@
 ## 下一步
 
 1. **定时任务已安装**：`launchctl print gui/501/com.disksentry.scheduler` 可查看；日志在 `backend/data/logs/scheduler.*.log`。
-2. **重启 Claude Desktop**：`disksentry-admin` 已写入 `claude_desktop_config.json`，退出并重新打开 Claude Desktop 后，在 MCP 工具列表中确认 5 个只读工具。
+2. **Claude Desktop 已接入**：`disksentry-admin` 已在 Claude Desktop 中加载，`list_servers` 实测返回两台服务器；后续可直接让 Claude 查询快照、异常和扫描历史。
 3. **启用清理规则**：默认 `config/rules.toml` 没有启用规则；确认哪些示例规则可用于自动计划后，把 `enabled` 改为 `true`（仍只生成 Dry-run）。
 4. **生产部署**：按 `docs/PRODUCTION.md` 选择 PostgreSQL + Gunicorn + Nginx/HTTPS，并配置备份。
 5. **Stage 6 执行器**：仍不存在；需单独威胁模型、设计、测试与明确批准。
@@ -54,7 +54,7 @@
 
 ## 阻塞项 / 待决定
 
-- Claude Desktop 已写入 `disksentry-admin` 配置；需要退出并重启应用后才会加载。
+- 无阻塞项；Claude Desktop 已接入并验证。
 - 回收站、旧 pyenv、旧 MySQL 数据、旧备份是否可删，需要用户确认。
 - 生产上线需要实际域名、证书、数据库与备份位置。
 - `history_check` 来源、`bt-agent-mcp`/`frps` 暴露面需要安全复核。

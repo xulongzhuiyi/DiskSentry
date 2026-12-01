@@ -114,4 +114,4 @@ macOS 配置文件：`~/Library/Application Support/Claude/claude_desktop_config
 
 - CLI MCP：本机已用模拟 stdio 消息验证 `initialize`、`tools/list`、`tools/call`。
 - 后台 MCP：已用真实 stdio 子进程验证 `initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`），协议 `2025-06-18`，退出码 0。
-- Claude Desktop 端到端：已把 `disksentry-admin` 写入 `claude_desktop_config.json`（原文件已备份），需退出并重启 Claude Desktop 后验证工具列表。
+- Claude Desktop 端到端：已在 `Claude-3p` 配置中加载 `disksentry-admin`，实测 `list_servers` 返回两台服务器（本机演示、测试服务器 139.196.139.148）。
