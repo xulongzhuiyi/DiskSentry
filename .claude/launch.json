@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "disksentry-admin",
+      "runtimeExecutable": "/Users/xulong/Work/Website/DiskSentry/.venv/bin/python",
+      "runtimeArgs": [
+        "backend/manage.py",
+        "runserver",
+        "127.0.0.1:8770",
+        "--noreload"
+      ],
+      "port": 8770
+    }
+  ]
+}

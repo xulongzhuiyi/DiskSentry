@@ -1,0 +1,15 @@
+from django.urls import path
+
+from . import views
+
+app_name = "core"
+
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("servers/<int:pk>/", views.server_detail, name="server_detail"),
+    path("servers/<int:pk>/scan/", views.server_scan, name="server_scan"),
+    path("servers/<int:pk>/ai-analyze/", views.server_ai_analyze, name="server_ai_analyze"),
+    path("alerts/", views.alerts, name="alerts"),
+    path("alerts/<int:pk>/ack/", views.alert_ack, name="alert_ack"),
+    path("status/", views.status, name="status"),
+]

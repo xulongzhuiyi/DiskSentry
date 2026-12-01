@@ -1,0 +1,12 @@
+/var/log/messages {
+    su root syslog
+    daily
+    rotate 7
+    missingok
+    notifempty
+    compress
+    create 0640 syslog adm
+    postrotate
+        /usr/lib/rsyslog/rsyslog-rotate
+    endscript
+}

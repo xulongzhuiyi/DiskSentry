@@ -1,0 +1,42 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DiskSentry{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'core:dashboard' %}">DiskSentry<span>磁盘监控</span></a>
+    <nav class="nav">
+      <a href="{% url 'core:dashboard' %}">仪表盘</a>
+      <a href="{% url 'core:alerts' %}">告警</a>
+      <a href="{% url 'core:status' %}">状态</a>
+      <a href="/admin/">Django Admin</a>
+    </nav>
+    <div class="user">
+      {% if user.is_authenticated %}
+        <span class="muted">{{ user.username }}</span>
+        <form method="post" action="{% url 'admin:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="link-button">退出</button>
+        </form>
+      {% else %}
+        <a href="/admin/login/?next={{ request.path|urlencode }}">登录</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

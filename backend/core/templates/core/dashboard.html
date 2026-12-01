@@ -1,0 +1,100 @@
+{% extends "core/base.html" %}
+{% load disksentry_filters %}
+{% block title %}仪表盘 · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>服务器磁盘监控</h1>
+    <p class="muted">只读扫描、阈值告警、Dry-run 计划；当前没有执行器，不会自动删除。</p>
+  </div>
+  <a class="button secondary" href="/admin/core/server/add/">添加服务器</a>
+</div>
+
+<section class="stats">
+  <div class="stat"><span class="stat-label">服务器</span><strong>{{ server_count }}</strong><span class="muted">启用 {{ enabled_count }}</span></div>
+  <div class="stat"><span class="stat-label">未确认告警</span><strong class="{% if active_alert_count %}danger{% endif %}">{{ active_alert_count }}</strong><span class="muted">需要处理</span></div>
+  <div class="stat"><span class="stat-label">24h 扫描失败</span><strong class="{% if failed_jobs %}danger{% endif %}">{{ failed_jobs }}</strong><span class="muted">任务</span></div>
+  <div class="stat"><span class="stat-label">自动清理</span><strong>未启用</strong><span class="muted">需执行器安全设计</span></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>服务器</h2><span class="muted">最新快照</span></div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>服务器</th><th>状态</th><th>磁盘</th><th>最近扫描</th><th>告警</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><a class="strong" href="{% url 'core:server_detail' row.server.pk %}">{{ row.server.name }}</a>
+            <div class="muted small mono">{{ row.server.connection_label }}</div>
+            {% if not row.server.enabled %}<span class="badge">停用</span>{% endif %}
+          </td>
+          <td>
+            {% if row.latest %}
+              <span class="badge {{ row.latest.status }}">{{ row.latest.get_status_display }}</span>
+            {% else %}<span class="muted">无快照</span>{% endif %}
+          </td>
+          <td>
+            {% if row.latest.root_disk %}
+              <div class="meter"><span style="width: {{ row.latest.root_disk.used_pct|floatformat:0 }}%"></span></div>
+              <span class="mono">{{ row.latest.root_disk.used_pct|floatformat:1 }}%</span>
+              <div class="muted small">可用 {{ row.latest.root_disk.avail_bytes|human_bytes }}</div>
+            {% else %}-{% endif %}
+          </td>
+          <td>{% if row.latest %}{{ row.latest.created_at|date:"m-d H:i" }}{% else %}-{% endif %}</td>
+          <td>{% if row.server.active_alert_count %}<span class="badge critical">{{ row.server.active_alert_count }}</span>{% else %}-{% endif %}</td>
+          <td class="actions">
+            <form method="post" action="{% url 'core:server_scan' row.server.pk %}">
+              {% csrf_token %}
+              <button class="button small" type="submit">扫描</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">还没有服务器。先在 <a href="/admin/core/server/add/">Django Admin</a> 添加一台。</p>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>最近告警</h2><a href="{% url 'core:alerts' %}">全部</a></div>
+    {% if active_alerts %}
+      <ul class="list">
+      {% for alert in active_alerts %}
+        <li>
+          <span class="badge {{ alert.severity|severity_class }}">{{ alert.severity }}</span>
+          <a href="{% url 'core:server_detail' alert.server.pk %}">{{ alert.server.name }}</a>
+          <span class="muted">{{ alert.kind }}</span>
+          <div class="muted small">{{ alert.detail|truncatechars:120 }}</div>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="empty">没有未确认告警。</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近扫描任务</h2><span class="muted">手动 / 定时</span></div>
+    {% if recent_jobs %}
+      <ul class="list">
+      {% for job in recent_jobs %}
+        <li>
+          <span class="badge {{ job.status }}">{{ job.get_status_display }}</span>
+          <a href="{% url 'core:server_detail' job.server.pk %}">{{ job.server.name }}</a>
+          <span class="muted">{{ job.get_trigger_display }}</span>
+          <span class="muted small">{{ job.created_at|date:"m-d H:i" }} · {{ job.duration_seconds|default_if_none:"-" }}s</span>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="empty">还没有扫描任务。</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

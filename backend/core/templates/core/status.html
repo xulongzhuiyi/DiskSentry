@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block title %}状态 · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>系统状态</h1><p class="muted">这里只显示是否配置，不显示任何密钥值。</p></div>
+  <a class="button secondary" href="/admin/core/aisettings/">编辑 AI 设置</a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>AI</h2><span class="badge {% if ai.enabled %}success{% endif %}">{% if ai.enabled %}启用{% else %}未启用{% endif %}</span></div>
+    <div class="info-grid one">
+      <div><span class="label">提供商</span>{{ ai.get_provider_display }}</div>
+      <div><span class="label">模型</span><span class="mono">{{ ai.model }}</span></div>
+      <div><span class="label">Base URL</span><span class="mono">{{ ai.base_url|default:"-" }}</span></div>
+      <div><span class="label">密钥环境变量</span><span class="mono">{{ ai.api_key_env }}</span></div>
+      <div><span class="label">密钥已配置</span>{% if ai.api_key_configured %}<span class="badge success">是</span>{% else %}<span class="badge warning">否</span>{% endif %}</div>
+      <div><span class="label">最低分析级别</span>{{ ai.min_severity }}</div>
+    </div>
+    <p class="muted small">API Key 只从环境变量读取，不写入数据库、页面或日志。</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>通知</h2><a href="/admin/core/notificationsettings/">编辑</a></div>
+    <div class="info-grid one">
+      <div><span class="label">邮件</span>{% if notifications.email_enabled %}<span class="badge success">启用</span>{% else %}未启用{% endif %}</div>
+      <div><span class="label">收件人</span>{{ notifications.email_recipients|default:"-" }}</div>
+      <div><span class="label">Webhook</span>{% if notifications.webhook_enabled %}<span class="badge success">启用</span>{% else %}未启用{% endif %}</div>
+      <div><span class="label">Webhook 环境变量</span><span class="mono">{{ notifications.webhook_url_env }}</span></div>
+      <div><span class="label">Webhook 已配置</span>{% if notifications.webhook_configured %}<span class="badge success">是</span>{% else %}<span class="badge warning">否</span>{% endif %}</div>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>API 与调度</h2></div>
+  <div class="info-grid one">
+    <div><span class="label">API Token</span>{% if api_token_configured %}<span class="badge success">已配置</span>{% else %}<span class="badge warning">未配置</span>{% endif %}</div>
+    <div><span class="label">API 文档</span><a href="/api/docs">/api/docs</a></div>
+    <div><span class="label">调度命令</span><span class="mono">{{ scheduler_command }}</span></div>
+  </div>
+  <p class="muted small">调度采用系统 launchd/cron 调用上面的管理命令；没有常驻调度进程。执行前会尝试文件锁，避免重复运行。</p>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>安全边界</h2></div>
+  <ul class="plain-list">
+    <li>当前没有执行器；不会自动删除、移动或修改服务器文件。</li>
+    <li>扫描只读；清理只生成 Dry-run 计划。</li>
+    <li>服务器 SSH 只保存主机、端口、用户和私钥路径，不保存密码或私钥内容。</li>
+    <li>AI 只接收脱敏摘要；API Key 只从环境变量读取。</li>
+  </ul>
+</section>
+{% endblock %}

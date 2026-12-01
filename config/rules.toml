@@ -1,0 +1,37 @@
+# DiskSentry 规则与异常阈值配置
+#
+# 所有规则默认 enabled = false。当前版本只有 Dry-run 预览，不会删除文件。
+# 规则根路径不能是 /www/wwwroot、/www/cache/wpcache、保护路径或其祖先/后代。
+# 修改后运行 `disksentry rules validate` 校验。
+
+schema_version = 1
+
+[anomaly]
+# 磁盘使用率阈值（百分比）
+disk_warn_pct = 80.0
+disk_critical_pct = 90.0
+# 目录增长：绝对增量与百分比同时满足才报告
+dir_growth_min_bytes = 1073741824   # 1 GiB
+dir_growth_pct = 25.0
+# 新出现的大目录
+new_dir_min_bytes = 2147483648      # 2 GiB
+# 日志类增长
+log_growth_min_bytes = 536870912    # 512 MiB
+
+# 示例规则：仅清理明确指定目录下的旧日志。默认禁用；需要时手动改为 true 并校验。
+[[rules]]
+id = "example-app-logs"
+enabled = false
+description = "示例：清理 /var/log/example-app 下 30 天前的日志，保留每组最新 5 个"
+root = "/var/log/example-app"
+include = ["*.log", "*.log.[0-9]*", "*.gz"]
+exclude = ["current/**", "*.key", "*.pem", "*.crt"]
+min_age_days = 30
+min_size_bytes = 0
+max_size_bytes = 0          # 0 = 不限制
+keep_newest = 5             # 每个目录保留最新 N 个命中文件
+max_files = 500             # 单次候选上限
+group_by = "directory"      # directory | none
+risk = "low"
+# 频率仅作记录，当前版本不自动调度
+frequency = "manual"

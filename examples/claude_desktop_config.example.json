@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "disksentry": {
+      "command": "ssh",
+      "args": [
+        "-p",
+        "<ssh-port>",
+        "-i",
+        "<ssh-key-path>",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ServerAliveInterval=30",
+        "<user>@<server-host>",
+        "PYTHONPATH=/opt/disksentry/src python3 -m disksentry mcp --db /home/<user>/.local/share/disksentry/disksentry.db --config /opt/disksentry/config/rules.toml"
+      ]
+    }
+  }
+}

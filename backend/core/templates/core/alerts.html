@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% load disksentry_filters %}
+{% block title %}告警 · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>告警</h1><p class="muted">阈值与异常检测的本地结果；确认只影响本后台，不代表已处理服务器。</p></div>
+  <div class="tabs">
+    <a class="{% if show != 'all' %}active{% endif %}" href="{% url 'core:alerts' %}">未确认</a>
+    <a class="{% if show == 'all' %}active{% endif %}" href="{% url 'core:alerts' %}?show=all">全部</a>
+  </div>
+</div>
+
+<section class="panel">
+  {% if alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>时间</th><th>服务器</th><th>级别</th><th>类型</th><th>路径</th><th>说明</th><th></th></tr></thead>
+      <tbody>
+      {% for alert in alerts %}
+        <tr>
+          <td>{{ alert.created_at|date:"m-d H:i" }}</td>
+          <td><a href="{% url 'core:server_detail' alert.server.pk %}">{{ alert.server.name }}</a></td>
+          <td><span class="badge {{ alert.severity|severity_class }}">{{ alert.severity }}</span></td>
+          <td class="mono">{{ alert.kind }}</td>
+          <td class="mono">{{ alert.path|truncatechars:50 }}</td>
+          <td>{{ alert.detail|truncatechars:120 }}</td>
+          <td>
+            {% if alert.is_active %}
+            <form method="post" action="{% url 'core:alert_ack' alert.pk %}">
+              {% csrf_token %}<button class="button small secondary" type="submit">确认</button>
+            </form>
+            {% else %}<span class="muted small">已确认 {{ alert.acknowledged_at|date:"m-d H:i" }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="empty">没有告警。</p>{% endif %}
+</section>
+{% endblock %}

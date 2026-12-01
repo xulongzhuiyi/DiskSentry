@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "disksentry"
+version = "0.1.0"
+description = "Read-only disk space monitoring, snapshot history, anomaly detection and dry-run cleanup preview for Ubuntu + BaoTa servers."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "xulong" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "pytest-django>=4.8"]
+web = ["Django>=5.2,<5.3", "django-ninja>=1.4,<2"]
+
+[project.scripts]
+disksentry = "disksentry.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/core/migrations/*.py" = ["E501", "I001"]

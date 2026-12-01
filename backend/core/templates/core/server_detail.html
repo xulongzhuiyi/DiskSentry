@@ -1,0 +1,189 @@
+{% extends "core/base.html" %}
+{% load disksentry_filters %}
+{% block title %}{{ server.name }} · DiskSentry{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{% url 'core:dashboard' %}">仪表盘</a> / 服务器</p>
+    <h1>{{ server.name }}</h1>
+    <p class="muted mono">{{ server.connection_label }} · {{ server.tags|default:"无标签" }}</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="{% url 'core:server_scan' server.pk %}">
+      {% csrf_token %}
+      <button class="button" type="submit">立即只读扫描</button>
+    </form>
+    <a class="button secondary" href="/admin/core/server/{{ server.pk }}/change/">编辑设置</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>配置概览</h2><span class="muted">只读扫描；不执行删除</span></div>
+  <div class="info-grid">
+    <div><span class="label">状态</span><span class="badge {{ server.last_status }}">{{ server.last_status_display }}</span></div>
+    <div><span class="label">最近扫描</span>{{ server.last_scan_at|date:"Y-m-d H:i:s"|default:"-" }}</div>
+    <div><span class="label">扫描间隔</span>{% if schedule %}{{ schedule.interval_minutes }} 分钟{% else %}-{% endif %}</div>
+    <div><span class="label">扫描根</span>{% if schedule %}<span class="mono">{{ schedule.roots|join:", " }}</span>{% else %}-{% endif %}</div>
+    <div><span class="label">深度 / 预算</span>{% if schedule %}{{ schedule.depth }} 层 / {{ schedule.time_budget }}s / {{ schedule.max_entries }} 条目{% else %}-{% endif %}</div>
+    <div><span class="label">处理策略</span>{% if policy %}{{ policy.get_mode_display }}{% else %}仅提醒{% endif %}</div>
+    <div><span class="label">磁盘阈值</span>{% if thresholds %}预警 {{ thresholds.disk_warn_pct }}% / 严重 {{ thresholds.disk_critical_pct }}%{% else %}-{% endif %}</div>
+    <div><span class="label">自动清理</span><span class="badge">未启用</span></div>
+  </div>
+  {% if server.last_error %}<pre class="error-box">{{ server.last_error }}</pre>{% endif %}
+</section>
+
+{% if latest_per_root %}
+  {% for snapshot in latest_per_root %}
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><span class="mono">{{ snapshot.root }}</span></h2>
+        <p class="muted">快照 #{{ snapshot.pk }} · {{ snapshot.created_at|date:"Y-m-d H:i:s" }}
+          · <span class="badge {{ snapshot.status }}">{{ snapshot.get_status_display }}</span>
+          {% if snapshot.truncated %}<span class="badge warning">截断</span>{% endif %}
+        </p>
+      </div>
+      <form method="post" action="{% url 'core:server_ai_analyze' server.pk %}">
+        {% csrf_token %}
+        <button class="button secondary small" type="submit" {% if not ai.enabled %}title="AI 未启用"{% endif %}>AI 分析最新快照</button>
+      </form>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>磁盘</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>挂载点</th><th>类型</th><th>总量</th><th>已用</th><th>可用</th><th>使用率</th></tr></thead>
+            <tbody>
+            {% for disk in snapshot.disk %}
+              <tr>
+                <td class="mono">{{ disk.mountpoint }}</td>
+                <td>{{ disk.fstype }}</td>
+                <td>{{ disk.total_bytes|human_bytes }}</td>
+                <td>{{ disk.used_bytes|human_bytes }}</td>
+                <td>{{ disk.avail_bytes|human_bytes }}</td>
+                <td><span class="mono">{{ disk.used_pct|floatformat:1 }}%</span></td>
+              </tr>
+            {% empty %}<tr><td colspan="6" class="empty">无磁盘数据</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>异常</h3>
+        {% if snapshot.anomalies %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>级别</th><th>类型</th><th>路径</th><th>说明</th></tr></thead>
+            <tbody>
+            {% for item in snapshot.anomalies|slice:":12" %}
+              <tr>
+                <td><span class="badge {{ item.severity|severity_class }}">{{ item.severity }}</span></td>
+                <td>{{ item.kind }}</td>
+                <td class="mono">{{ item.path|truncatechars:40 }}</td>
+                <td>{{ item.detail|truncatechars:100 }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<p class="empty">没有超过阈值的异常。</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>目录 Top</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>路径</th><th>大小</th><th>文件数</th><th>标记</th></tr></thead>
+            <tbody>
+            {% for dir in snapshot.top_dirs|slice:":15" %}
+              <tr>
+                <td class="mono">{{ dir.path|truncatechars:60 }}</td>
+                <td>{{ dir.total_bytes|human_bytes }}</td>
+                <td>{{ dir.file_count }}</td>
+                <td>{% if dir.protected %}<span class="badge warning">保护</span>{% endif %}{% if dir.partial %}<span class="badge">部分</span>{% endif %}</td>
+              </tr>
+            {% empty %}<tr><td colspan="4" class="empty">无目录数据</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>大文件 Top</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>路径</th><th>大小</th><th>类型</th><th>修改时间</th></tr></thead>
+            <tbody>
+            {% for file in snapshot.large_files|slice:":15" %}
+              <tr>
+                <td class="mono">{{ file.path|truncatechars:60 }}</td>
+                <td>{{ file.size|human_bytes }}</td>
+                <td>{{ file.category }}</td>
+                <td>{{ file.mtime|epoch_date }}</td>
+              </tr>
+            {% empty %}<tr><td colspan="4" class="empty">无大文件</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {% if snapshot.payload.limitations %}
+      <h3>统计限制</h3>
+      <ul class="plain-list">{% for item in snapshot.payload.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if snapshot.ai_analysis %}
+      <div class="ai-box"><h3>AI 分析</h3><div class="ai-text">{{ snapshot.ai_analysis|linebreaks }}</div></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+  <section class="panel"><p class="empty">还没有快照。点击“立即只读扫描”开始。</p></section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>最近任务</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>时间</th><th>触发</th><th>状态</th><th>耗时</th><th>错误</th></tr></thead>
+        <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td>{{ job.created_at|date:"m-d H:i" }}</td>
+            <td>{{ job.get_trigger_display }}</td>
+            <td><span class="badge {{ job.status }}">{{ job.get_status_display }}</span></td>
+            <td>{{ job.duration_seconds|default:"-" }}s</td>
+            <td class="mono">{{ job.error|truncatechars:80|default:"-" }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="5" class="empty">暂无任务</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近告警</h2><a href="{% url 'core:alerts' %}?show=all">全部</a></div>
+    {% if alerts %}
+      <ul class="list">
+      {% for alert in alerts %}
+        <li>
+          <span class="badge {{ alert.severity|severity_class }}">{{ alert.severity }}</span>
+          <span class="mono">{{ alert.kind }}</span>
+          {% if alert.is_active %}
+          <form method="post" action="{% url 'core:alert_ack' alert.pk %}" class="inline">
+            {% csrf_token %}<button class="link-button" type="submit">确认</button>
+          </form>
+          {% else %}<span class="muted">已确认</span>{% endif %}
+          <div class="muted small">{{ alert.detail|truncatechars:120 }}</div>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="empty">暂无告警。</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
