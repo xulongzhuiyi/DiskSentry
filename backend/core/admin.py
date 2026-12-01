@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from django.contrib import admin
 from django.utils import timezone
+from unfold.admin import ModelAdmin as UnfoldModelAdmin
+from unfold.admin import StackedInline as UnfoldStackedInline
 
 from .models import (
     AISettings,
@@ -17,26 +19,26 @@ from .models import (
 )
 
 
-class ScanScheduleInline(admin.StackedInline):
+class ScanScheduleInline(UnfoldStackedInline):
     model = ScanSchedule
     extra = 0
     max_num = 1
 
 
-class ThresholdSettingInline(admin.StackedInline):
+class ThresholdSettingInline(UnfoldStackedInline):
     model = ThresholdSetting
     extra = 0
     max_num = 1
 
 
-class HandlingPolicyInline(admin.StackedInline):
+class HandlingPolicyInline(UnfoldStackedInline):
     model = HandlingPolicy
     extra = 0
     max_num = 1
 
 
 @admin.register(Server)
-class ServerAdmin(admin.ModelAdmin):
+class ServerAdmin(UnfoldModelAdmin):
     list_display = (
         "name",
         "connection_label",
@@ -75,14 +77,14 @@ class ServerAdmin(admin.ModelAdmin):
 
 
 @admin.register(ScanSchedule)
-class ScanScheduleAdmin(admin.ModelAdmin):
+class ScanScheduleAdmin(UnfoldModelAdmin):
     list_display = ("server", "enabled", "interval_minutes", "roots", "last_run_at", "next_run_at")
     list_filter = ("enabled",)
     search_fields = ("server__name",)
 
 
 @admin.register(ThresholdSetting)
-class ThresholdSettingAdmin(admin.ModelAdmin):
+class ThresholdSettingAdmin(UnfoldModelAdmin):
     list_display = (
         "server",
         "disk_warn_pct",
@@ -96,14 +98,14 @@ class ThresholdSettingAdmin(admin.ModelAdmin):
 
 
 @admin.register(HandlingPolicy)
-class HandlingPolicyAdmin(admin.ModelAdmin):
+class HandlingPolicyAdmin(UnfoldModelAdmin):
     list_display = ("server", "mode", "require_approval", "note")
     list_filter = ("mode", "require_approval")
     search_fields = ("server__name",)
 
 
 @admin.register(AISettings)
-class AISettingsAdmin(admin.ModelAdmin):
+class AISettingsAdmin(UnfoldModelAdmin):
     list_display = (
         "provider",
         "enabled",
@@ -126,7 +128,7 @@ class AISettingsAdmin(admin.ModelAdmin):
 
 
 @admin.register(NotificationSettings)
-class NotificationSettingsAdmin(admin.ModelAdmin):
+class NotificationSettingsAdmin(UnfoldModelAdmin):
     list_display = (
         "email_enabled",
         "email_recipients",
@@ -149,7 +151,7 @@ class NotificationSettingsAdmin(admin.ModelAdmin):
 
 
 @admin.register(ScanSnapshot)
-class ScanSnapshotAdmin(admin.ModelAdmin):
+class ScanSnapshotAdmin(UnfoldModelAdmin):
     list_display = (
         "server",
         "root",
@@ -180,7 +182,7 @@ class ScanSnapshotAdmin(admin.ModelAdmin):
 
 
 @admin.register(ScanJob)
-class ScanJobAdmin(admin.ModelAdmin):
+class ScanJobAdmin(UnfoldModelAdmin):
     list_display = ("server", "trigger", "status", "started_at", "finished_at", "duration_seconds")
     list_filter = ("trigger", "status", "server")
     search_fields = ("server__name", "error")
@@ -189,7 +191,7 @@ class ScanJobAdmin(admin.ModelAdmin):
 
 
 @admin.register(Alert)
-class AlertAdmin(admin.ModelAdmin):
+class AlertAdmin(UnfoldModelAdmin):
     list_display = ("server", "severity", "kind", "path", "created_at", "acknowledged_at")
     list_filter = ("severity", "kind", "server")
     search_fields = ("server__name", "path", "detail")
@@ -205,7 +207,7 @@ class AlertAdmin(admin.ModelAdmin):
 
 
 @admin.register(AuditEvent)
-class AuditEventAdmin(admin.ModelAdmin):
+class AuditEventAdmin(UnfoldModelAdmin):
     list_display = ("created_at", "action", "actor", "server")
     list_filter = ("action", "server")
     search_fields = ("action", "detail")

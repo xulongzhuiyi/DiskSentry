@@ -118,7 +118,7 @@ DiskSentry/
 
 ## 管理后台（Django MVP）
 
-技术栈：Django 5.2 LTS + Django Admin + Django Ninja + Django Templates；SQLite；不引入 Redis/Celery/Docker。
+技术栈：Django 5.2 LTS + Django Admin + django-unfold + Django Ninja + Django Templates；SQLite；不引入 Redis/Celery/Docker。
 
 ```bash
 python3 -m venv .venv
@@ -169,5 +169,5 @@ python3 -m venv .venv
 
 ## 版本信息
 
-- Current Version: v0.2.0
+- Current Version: v0.2.1
 - GitHub（私有）：<https://github.com/xulongzhuiyi/DiskSentry>

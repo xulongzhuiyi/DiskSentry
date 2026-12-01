@@ -14,7 +14,11 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "pytest-django>=4.8"]
-web = ["Django>=5.2,<5.3", "django-ninja>=1.4,<2"]
+web = [
+    "Django>=5.2,<5.3",
+    "django-ninja>=1.4,<2",
+    "django-unfold>=0.111,<0.112",
+]
 
 [project.scripts]
 disksentry = "disksentry.cli:main"

@@ -194,3 +194,27 @@
 - 解决方法：不依赖 gh 的持久登录，直接用 `GH_TOKEN=<token> gh ...` 调用；Git push 继续走 osxkeychain。不要把 token 写入 remote URL 或提交文件。
 - 相关文件：`docs/STATUS.md`
 - 状态：已绕过
+
+## PITFALL-025：自定义 `admin/index.html` 不生效
+
+- 现象：已安装 django-unfold，但 Admin 首页仍是旧的 App 列表，或自定义模板没有覆盖。
+- 原因：Django 按 `INSTALLED_APPS` 顺序查找 app 模板；`unfold` 在 `core` 之前，Unfold 的 `admin/index.html` 先命中。只把模板放在 `core/templates` 不够，必须把项目模板目录加入 `TEMPLATES.DIRS`，让项目模板优先。
+- 解决方法：`TEMPLATES["DIRS"] = [BASE_DIR / "core" / "templates"]`；确保 `unfold` 在 `django.contrib.admin` 之前。
+- 相关文件：`backend/config/settings.py`、`backend/core/templates/admin/index.html`
+- 状态：已解决
+
+## PITFALL-026：窄视口看不到 Unfold 侧边栏
+
+- 现象：800px 预览时 Admin 只有顶部栏和 App 列表，像没有 Unfold。
+- 原因：Unfold 侧边栏在窄视口默认折叠，属于响应式行为。
+- 解决方法：用 ≥1280px 视口查看；或点击顶部菜单按钮展开。不是配置错误。
+- 相关文件：`backend/config/settings.py`（UNFOLD.SIDEBAR）
+- 状态：已记录
+
+## PITFALL-027：django-unfold 0.111 要求 Python 3.13 / Django 5.2
+
+- 现象：在 Python 3.12 或 Django 5.1 环境安装失败。
+- 原因：0.111.0 的 `requires_python >=3.13`、`django>=5.2`。
+- 解决方法：使用项目 `.venv`（Python 3.13.3、Django 5.2.19）；降低 Python/Django 时选择兼容的 Unfold 版本。
+- 相关文件：`pyproject.toml`
+- 状态：已记录

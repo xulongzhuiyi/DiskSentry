@@ -31,7 +31,7 @@ git remote -v
 ## 技术与目录约定
 
 - CLI/扫描器：Python 3.11+，仅标准库；SQLite；MCP 使用标准库 JSON-RPC over stdio。
-- 管理后台：Django 5.2 LTS + Django Admin + Django Ninja + Django Templates；MVP 用 SQLite；不引入 Redis/Celery/Docker。
+- 管理后台：Django 5.2 LTS + Django Admin + django-unfold + Django Ninja + Django Templates；MVP 用 SQLite；不引入 Redis/Celery/Docker。
 - 启动方式：`python3 -m disksentry`；后台 `.venv/bin/python backend/manage.py runserver 127.0.0.1:8770`。
 - 核心目录：
   - `src/disksentry/`：扫描器、路径保护、SQLite、规则、预览、报告、CLI MCP。

@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    <div class="grid grid-cols-1 gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
+        <div class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800">
+            <div class="text-sm">服务器</div>
+            <div class="text-2xl font-semibold">{{ ds_server_count }}</div>
+            <div class="text-xs text-base-500">启用 {{ ds_enabled_count }}</div>
+        </div>
+        <a href="{% url 'core:alerts' %}" class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800 hover:border-base-300">
+            <div class="text-sm">未确认告警</div>
+            <div class="text-2xl font-semibold {% if ds_alert_count %}text-red-600{% endif %}">{{ ds_alert_count }}</div>
+            <div class="text-xs text-base-500">查看告警</div>
+        </a>
+        <a href="{% url 'core:dashboard' %}" class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800 hover:border-base-300">
+            <div class="text-sm">监控仪表盘</div>
+            <div class="text-2xl font-semibold">打开</div>
+            <div class="text-xs text-base-500">磁盘、目录、异常</div>
+        </a>
+        <div class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800">
+            <div class="text-sm">自动清理</div>
+            <div class="text-2xl font-semibold">未启用</div>
+            <div class="text-xs text-base-500">需要执行器安全设计</div>
+        </div>
+    </div>
+
+    {% if ds_recent_jobs %}
+    <div class="bg-white border border-base-200 rounded-default shadow-xs mb-6 p-4 dark:bg-base-900 dark:border-base-800">
+        <div class="font-semibold mb-2">最近扫描任务</div>
+        <table class="w-full text-sm">
+            <thead><tr class="text-left text-base-500"><th class="py-1">服务器</th><th>状态</th><th>触发</th><th>时间</th></tr></thead>
+            <tbody>
+            {% for job in ds_recent_jobs %}
+                <tr class="border-t border-base-100 dark:border-base-800">
+                    <td class="py-1.5">{{ job.server.name }}</td>
+                    <td>{{ job.get_status_display }}</td>
+                    <td>{{ job.get_trigger_display }}</td>
+                    <td>{{ job.created_at|date:"m-d H:i" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% include "unfold/helpers/dashboard_default.html" %}
+{% endblock %}

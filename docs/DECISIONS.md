@@ -201,3 +201,37 @@ Stage 0 审计发现测试服务器存在 4G swap、3.7G 宝塔回收站、673M 
 - 远程扫描需要目标服务器放置项目；后续可做 agent 部署/升级。
 - 多人/公网部署前需迁移 PostgreSQL、启用 HTTPS/Secure Cookie、评估 django-axes 等。
 - 真正的自动清理仍需执行器安全设计与用户批准。
+
+## ADR-008：Django Admin 使用 django-unfold 美化
+
+日期：2026-12-02
+状态：Accepted
+
+### 背景
+
+内置 Django Admin 功能完整但视觉陈旧；用户明确要求使用 `django-unfold` 美化后台。项目已有 Django 5.2 + Python 3.13，符合 Unfold 0.111 的版本要求。
+
+### 决定
+
+- 安装 `django-unfold>=0.111,<0.112`。
+- `INSTALLED_APPS` 中 `unfold` 及其 contrib 模块排在 `django.contrib.admin` 之前。
+- Admin 类改用 `unfold.admin.ModelAdmin` / `StackedInline`。
+- 配置 `UNFOLD`：站点标题、侧边栏导航、环境标识、Admin 首页统计卡片。
+- 自定义 `core/templates/admin/index.html`，在默认 Unfold 仪表盘上方显示服务器数、未确认告警、监控入口和自动清理状态。
+
+### 原因
+
+- Unfold 是 Django Admin 主题/增强应用，不改变 Admin 的权限模型；比自建 React/Vue 后台轻。
+- 与现有 Django 模板、Django Ninja、SQLite 兼容；不引入新的外部服务。
+- 保留 Django Admin 的 CRUD、权限、CSRF 能力。
+
+### 被否决方案
+
+- 自建前端后台：成本高，超出内部工具范围。
+- 其他 Admin 主题：用户指定 Unfold，且生态目录推荐。
+
+### 后续影响
+
+- 模板查找需要把 `core/templates` 放入 `TEMPLATES.DIRS`，以便覆盖 `admin/index.html`。
+- Unfold 静态资源在 runserver 下由 staticfiles 提供；生产需 `collectstatic`。
+- 窄视口下侧边栏默认折叠，这是 Unfold 的正常响应式行为。

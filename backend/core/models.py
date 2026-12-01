@@ -22,41 +22,55 @@ def default_roots() -> list[str]:
 
 
 class Server(models.Model):
-    name = models.CharField(max_length=120, unique=True)
-    slug = models.SlugField(max_length=140, unique=True, blank=True)
+    name = models.CharField(max_length=120, unique=True, verbose_name="名称")
+    slug = models.SlugField(max_length=140, unique=True, blank=True, verbose_name="Slug")
     is_local = models.BooleanField(
-        default=False, help_text="勾选表示扫描运行后台的主机；否则通过 SSH 远程执行。"
+        default=False,
+        help_text="勾选表示扫描运行后台的主机；否则通过 SSH 远程执行。",
+        verbose_name="本机",
     )
-    host = models.CharField(max_length=255, blank=True)
+    host = models.CharField(max_length=255, blank=True, verbose_name="主机")
     ssh_port = models.PositiveIntegerField(
-        default=22, validators=[MinValueValidator(1), MaxValueValidator(65535)]
+        default=22,
+        validators=[MinValueValidator(1), MaxValueValidator(65535)],
+        verbose_name="SSH 端口",
     )
-    ssh_user = models.CharField(max_length=64, default="root")
+    ssh_user = models.CharField(max_length=64, default="root", verbose_name="SSH 用户")
     ssh_key_path = models.CharField(
         max_length=500,
         blank=True,
         help_text="后台主机上的私钥路径，例如 /Users/you/.ssh/id_ed25519；留空使用 SSH agent。",
+        verbose_name="SSH 私钥路径",
     )
     remote_project_path = models.CharField(
-        max_length=500, default="/opt/disksentry", help_text="远程 DiskSentry 项目绝对路径。"
+        max_length=500,
+        default="/opt/disksentry",
+        help_text="远程 DiskSentry 项目绝对路径。",
+        verbose_name="远程项目路径",
     )
-    remote_python = models.CharField(max_length=200, default="python3")
+    remote_python = models.CharField(
+        max_length=200, default="python3", verbose_name="远程 Python 命令"
+    )
     remote_db_path = models.CharField(
         max_length=500,
         default="/tmp/disksentry-agent.db",
         help_text="远程 SQLite 快照路径（绝对路径）。",
+        verbose_name="远程数据库路径",
     )
     remote_config_path = models.CharField(
-        max_length=500, blank=True, help_text="远程规则配置路径；留空则使用阈值参数。"
+        max_length=500,
+        blank=True,
+        help_text="远程规则配置路径；留空则使用阈值参数。",
+        verbose_name="远程配置路径",
     )
-    enabled = models.BooleanField(default=True)
-    tags = models.CharField(max_length=200, blank=True)
-    notes = models.TextField(blank=True)
-    last_scan_at = models.DateTimeField(null=True, blank=True)
-    last_status = models.CharField(max_length=20, blank=True)
-    last_error = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    enabled = models.BooleanField(default=True, verbose_name="启用")
+    tags = models.CharField(max_length=200, blank=True, verbose_name="标签")
+    notes = models.TextField(blank=True, verbose_name="备注")
+    last_scan_at = models.DateTimeField(null=True, blank=True, verbose_name="最近扫描")
+    last_status = models.CharField(max_length=20, blank=True, verbose_name="最近状态")
+    last_error = models.TextField(blank=True, verbose_name="最近错误")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
 
     class Meta:
         ordering = ["name"]
@@ -137,22 +151,32 @@ class Server(models.Model):
 
 
 class ScanSchedule(models.Model):
-    server = models.OneToOneField(Server, on_delete=models.CASCADE, related_name="schedule")
-    enabled = models.BooleanField(default=True)
-    interval_minutes = models.PositiveIntegerField(
-        default=60, validators=[MinValueValidator(5), MaxValueValidator(10080)]
+    server = models.OneToOneField(
+        Server, on_delete=models.CASCADE, related_name="schedule", verbose_name="服务器"
     )
-    roots = models.JSONField(default=default_roots)
-    depth = models.PositiveIntegerField(default=2, validators=[MaxValueValidator(64)])
-    time_budget = models.PositiveIntegerField(default=120)
-    max_entries = models.PositiveIntegerField(default=200_000)
-    summary_depth = models.PositiveIntegerField(default=3, validators=[MaxValueValidator(64)])
-    summary_min_size = models.BigIntegerField(default=1024**3)
-    large_top = models.PositiveIntegerField(default=100)
-    min_large_size = models.BigIntegerField(default=100 * 1024**2)
-    one_filesystem = models.BooleanField(default=True)
-    last_run_at = models.DateTimeField(null=True, blank=True)
-    next_run_at = models.DateTimeField(default=timezone.now)
+    enabled = models.BooleanField(default=True, verbose_name="启用")
+    interval_minutes = models.PositiveIntegerField(
+        default=60,
+        validators=[MinValueValidator(5), MaxValueValidator(10080)],
+        verbose_name="间隔（分钟）",
+    )
+    roots = models.JSONField(default=default_roots, verbose_name="扫描根")
+    depth = models.PositiveIntegerField(
+        default=2, validators=[MaxValueValidator(64)], verbose_name="深度"
+    )
+    time_budget = models.PositiveIntegerField(default=120, verbose_name="时间预算（秒）")
+    max_entries = models.PositiveIntegerField(default=200_000, verbose_name="最大条目")
+    summary_depth = models.PositiveIntegerField(
+        default=3, validators=[MaxValueValidator(64)], verbose_name="摘要深度"
+    )
+    summary_min_size = models.BigIntegerField(default=1024**3, verbose_name="摘要最小大小（字节）")
+    large_top = models.PositiveIntegerField(default=100, verbose_name="大文件数量")
+    min_large_size = models.BigIntegerField(
+        default=100 * 1024**2, verbose_name="大文件阈值（字节）"
+    )
+    one_filesystem = models.BooleanField(default=True, verbose_name="仅同一文件系统")
+    last_run_at = models.DateTimeField(null=True, blank=True, verbose_name="最近运行")
+    next_run_at = models.DateTimeField(default=timezone.now, verbose_name="下次运行")
 
     class Meta:
         verbose_name = "扫描计划"
@@ -185,17 +209,29 @@ class ScanSchedule(models.Model):
 
 
 class ThresholdSetting(models.Model):
-    server = models.OneToOneField(Server, on_delete=models.CASCADE, related_name="thresholds")
+    server = models.OneToOneField(
+        Server, on_delete=models.CASCADE, related_name="thresholds", verbose_name="服务器"
+    )
     disk_warn_pct = models.FloatField(
-        default=80.0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+        default=80.0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name="磁盘预警（%）",
     )
     disk_critical_pct = models.FloatField(
-        default=90.0, validators=[MinValueValidator(0), MaxValueValidator(100)]
+        default=90.0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name="磁盘严重（%）",
     )
-    dir_growth_min_bytes = models.BigIntegerField(default=1024**3)
-    dir_growth_pct = models.FloatField(default=25.0)
-    new_dir_min_bytes = models.BigIntegerField(default=2 * 1024**3)
-    log_growth_min_bytes = models.BigIntegerField(default=512 * 1024**2)
+    dir_growth_min_bytes = models.BigIntegerField(
+        default=1024**3, verbose_name="目录增长最小增量（字节）"
+    )
+    dir_growth_pct = models.FloatField(default=25.0, verbose_name="目录增长最小百分比")
+    new_dir_min_bytes = models.BigIntegerField(
+        default=2 * 1024**3, verbose_name="新增大目录阈值（字节）"
+    )
+    log_growth_min_bytes = models.BigIntegerField(
+        default=512 * 1024**2, verbose_name="日志增长阈值（字节）"
+    )
 
     class Meta:
         verbose_name = "阈值设置"
@@ -215,12 +251,18 @@ class HandlingPolicy(models.Model):
         AI_ASSIST = "ai_assist", "AI 辅助分析，人工确认"
         AUTO_PLAN = "auto_plan", "自动生成 Dry-run 计划（不删除）"
 
-    server = models.OneToOneField(Server, on_delete=models.CASCADE, related_name="policy")
-    mode = models.CharField(max_length=20, choices=Mode.choices, default=Mode.MANUAL)
-    require_approval = models.BooleanField(
-        default=True, help_text="当前没有执行器；任何清理都必须人工确认。"
+    server = models.OneToOneField(
+        Server, on_delete=models.CASCADE, related_name="policy", verbose_name="服务器"
     )
-    note = models.TextField(blank=True)
+    mode = models.CharField(
+        max_length=20, choices=Mode.choices, default=Mode.MANUAL, verbose_name="处理方式"
+    )
+    require_approval = models.BooleanField(
+        default=True,
+        help_text="当前没有执行器；任何清理都必须人工确认。",
+        verbose_name="需要人工确认",
+    )
+    note = models.TextField(blank=True, verbose_name="备注")
 
     class Meta:
         verbose_name = "处理策略"
@@ -235,29 +277,36 @@ class AISettings(models.Model):
         ANTHROPIC = "anthropic", "Anthropic"
         OPENAI_COMPATIBLE = "openai_compatible", "OpenAI 兼容"
 
-    provider = models.CharField(max_length=32, choices=Provider.choices, default=Provider.ANTHROPIC)
-    enabled = models.BooleanField(default=False)
-    model = models.CharField(max_length=120, default="claude-sonnet-5-5")
+    provider = models.CharField(
+        max_length=32, choices=Provider.choices, default=Provider.ANTHROPIC, verbose_name="提供商"
+    )
+    enabled = models.BooleanField(default=False, verbose_name="启用")
+    model = models.CharField(max_length=120, default="claude-sonnet-5-5", verbose_name="模型")
     base_url = models.CharField(
         max_length=300,
         default="https://api.anthropic.com",
         help_text="Anthropic 默认 https://api.anthropic.com；OpenAI 兼容填到 /v1。",
+        verbose_name="Base URL",
     )
-    max_tokens = models.PositiveIntegerField(default=800, validators=[MaxValueValidator(8000)])
+    max_tokens = models.PositiveIntegerField(
+        default=800, validators=[MaxValueValidator(8000)], verbose_name="最大 Token"
+    )
     temperature = models.FloatField(
-        default=0.2, validators=[MinValueValidator(0), MaxValueValidator(2)]
+        default=0.2, validators=[MinValueValidator(0), MaxValueValidator(2)], verbose_name="温度"
     )
     api_key_env = models.CharField(
         max_length=120,
         default="ANTHROPIC_API_KEY",
         help_text="API Key 所在的环境变量名；密钥不写入数据库。",
+        verbose_name="API Key 环境变量",
     )
     min_severity = models.CharField(
         max_length=20,
         choices=[("info", "info"), ("warning", "warning"), ("critical", "critical")],
         default="warning",
+        verbose_name="最低级别",
     )
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
 
     class Meta:
         verbose_name = "AI 设置"
@@ -285,20 +334,22 @@ class AISettings(models.Model):
 
 
 class NotificationSettings(models.Model):
-    email_enabled = models.BooleanField(default=False)
+    email_enabled = models.BooleanField(default=False, verbose_name="启用邮件")
     email_recipients = models.TextField(blank=True, help_text="逗号分隔的收件人。")
-    webhook_enabled = models.BooleanField(default=False)
+    webhook_enabled = models.BooleanField(default=False, verbose_name="启用 Webhook")
     webhook_url_env = models.CharField(
         max_length=120,
         default="DISKSENTRY_WEBHOOK_URL",
         help_text="Webhook URL 所在的环境变量名；不写入数据库。",
+        verbose_name="Webhook URL 环境变量",
     )
     min_severity = models.CharField(
         max_length=20,
         choices=[("info", "info"), ("warning", "warning"), ("critical", "critical")],
         default="warning",
+        verbose_name="最低级别",
     )
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
 
     class Meta:
         verbose_name = "通知设置"
@@ -327,16 +378,20 @@ class ScanSnapshot(models.Model):
         PARTIAL = "partial", "部分成功"
         ERROR = "error", "失败"
 
-    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="snapshots")
-    root = models.CharField(max_length=500)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUCCESS)
-    truncated = models.BooleanField(default=False)
-    payload = models.JSONField(default=dict)
-    error = models.TextField(blank=True)
-    ai_analysis = models.TextField(blank=True)
-    started_at = models.DateTimeField(null=True, blank=True)
-    finished_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    server = models.ForeignKey(
+        Server, on_delete=models.CASCADE, related_name="snapshots", verbose_name="服务器"
+    )
+    root = models.CharField(max_length=500, verbose_name="扫描根")
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.SUCCESS, verbose_name="状态"
+    )
+    truncated = models.BooleanField(default=False, verbose_name="截断")
+    payload = models.JSONField(default=dict, verbose_name="报告 JSON")
+    error = models.TextField(blank=True, verbose_name="错误")
+    ai_analysis = models.TextField(blank=True, verbose_name="AI 分析")
+    started_at = models.DateTimeField(null=True, blank=True, verbose_name="开始时间")
+    finished_at = models.DateTimeField(null=True, blank=True, verbose_name="结束时间")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:
         ordering = ["-created_at"]
@@ -400,16 +455,27 @@ class ScanJob(models.Model):
         PARTIAL = "partial", "部分成功"
         ERROR = "error", "失败"
 
-    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="jobs")
-    trigger = models.CharField(max_length=20, choices=Trigger.choices, default=Trigger.MANUAL)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
-    started_at = models.DateTimeField(null=True, blank=True)
-    finished_at = models.DateTimeField(null=True, blank=True)
-    error = models.TextField(blank=True)
-    snapshot = models.ForeignKey(
-        ScanSnapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="jobs"
+    server = models.ForeignKey(
+        Server, on_delete=models.CASCADE, related_name="jobs", verbose_name="服务器"
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    trigger = models.CharField(
+        max_length=20, choices=Trigger.choices, default=Trigger.MANUAL, verbose_name="触发方式"
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.QUEUED, verbose_name="状态"
+    )
+    started_at = models.DateTimeField(null=True, blank=True, verbose_name="开始时间")
+    finished_at = models.DateTimeField(null=True, blank=True, verbose_name="结束时间")
+    error = models.TextField(blank=True, verbose_name="错误")
+    snapshot = models.ForeignKey(
+        ScanSnapshot,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="jobs",
+        verbose_name="快照",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:
         ordering = ["-created_at"]
@@ -433,18 +499,31 @@ class Alert(models.Model):
         WARNING = "warning", "warning"
         CRITICAL = "critical", "critical"
 
-    server = models.ForeignKey(Server, on_delete=models.CASCADE, related_name="alerts")
-    snapshot = models.ForeignKey(
-        ScanSnapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="alerts"
+    server = models.ForeignKey(
+        Server, on_delete=models.CASCADE, related_name="alerts", verbose_name="服务器"
     )
-    severity = models.CharField(max_length=20, choices=Severity.choices, default=Severity.WARNING)
-    kind = models.CharField(max_length=64)
-    path = models.CharField(max_length=500, blank=True)
-    detail = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    snapshot = models.ForeignKey(
+        ScanSnapshot,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="alerts",
+        verbose_name="快照",
+    )
+    severity = models.CharField(
+        max_length=20, choices=Severity.choices, default=Severity.WARNING, verbose_name="级别"
+    )
+    kind = models.CharField(max_length=64, verbose_name="类型")
+    path = models.CharField(max_length=500, blank=True, verbose_name="路径")
+    detail = models.TextField(blank=True, verbose_name="说明")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+    acknowledged_at = models.DateTimeField(null=True, blank=True, verbose_name="确认时间")
     acknowledged_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="确认人",
     )
 
     class Meta:
@@ -466,12 +545,18 @@ class Alert(models.Model):
 
 class AuditEvent(models.Model):
     actor = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        verbose_name="操作人",
     )
-    action = models.CharField(max_length=120)
-    server = models.ForeignKey(Server, null=True, blank=True, on_delete=models.SET_NULL)
-    detail = models.JSONField(default=dict)
-    created_at = models.DateTimeField(auto_now_add=True)
+    action = models.CharField(max_length=120, verbose_name="动作")
+    server = models.ForeignKey(
+        Server, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="服务器"
+    )
+    detail = models.JSONField(default=dict, verbose_name="详情")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:
         ordering = ["-created_at"]

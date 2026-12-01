@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -56,6 +57,10 @@ ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", ["127.0.0.1", "localhost"])
 CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS", [])
 
 INSTALLED_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
+    "unfold.contrib.forms",
+    "unfold.contrib.inlines",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -80,7 +85,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "core" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -131,6 +136,127 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/admin/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/admin/login/"
+
+UNFOLD = {
+    "SITE_TITLE": "DiskSentry",
+    "SITE_HEADER": "DiskSentry 管理后台",
+    "SITE_SUBHEADER": "服务器磁盘监控、快照、告警与 Dry-run 策略",
+    "SITE_URL": "/",
+    "SITE_SYMBOL": "monitoring",
+    "DASHBOARD_CALLBACK": "core.unfold_dashboard.dashboard_callback",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": False,
+    "SHOW_BACK_BUTTON": True,
+    "ENVIRONMENT": "开发环境" if DEBUG else "生产环境",
+    "ENVIRONMENT_TITLE_PREFIX": "DiskSentry",
+    "BORDER_RADIUS": "8px",
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "监控",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "仪表盘",
+                        "icon": "dashboard",
+                        "link": reverse_lazy("core:dashboard"),
+                    },
+                    {
+                        "title": "告警",
+                        "icon": "warning",
+                        "link": reverse_lazy("core:alerts"),
+                    },
+                    {
+                        "title": "系统状态",
+                        "icon": "monitor_heart",
+                        "link": reverse_lazy("core:status"),
+                    },
+                ],
+            },
+            {
+                "title": "服务器与扫描",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "服务器",
+                        "icon": "dns",
+                        "link": reverse_lazy("admin:core_server_changelist"),
+                    },
+                    {
+                        "title": "扫描计划",
+                        "icon": "schedule",
+                        "link": reverse_lazy("admin:core_scanschedule_changelist"),
+                    },
+                    {
+                        "title": "扫描快照",
+                        "icon": "folder_open",
+                        "link": reverse_lazy("admin:core_scansnapshot_changelist"),
+                    },
+                    {
+                        "title": "扫描任务",
+                        "icon": "history",
+                        "link": reverse_lazy("admin:core_scanjob_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "阈值与策略",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "阈值设置",
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:core_thresholdsetting_changelist"),
+                    },
+                    {
+                        "title": "处理策略",
+                        "icon": "policy",
+                        "link": reverse_lazy("admin:core_handlingpolicy_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "AI 与通知",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "AI 设置",
+                        "icon": "smart_toy",
+                        "link": reverse_lazy("admin:core_aisettings_changelist"),
+                    },
+                    {
+                        "title": "通知设置",
+                        "icon": "notifications",
+                        "link": reverse_lazy("admin:core_notificationsettings_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "审计与认证",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "审计事件",
+                        "icon": "receipt_long",
+                        "link": reverse_lazy("admin:core_auditevent_changelist"),
+                    },
+                    {
+                        "title": "用户",
+                        "icon": "person",
+                        "link": reverse_lazy("admin:auth_user_changelist"),
+                    },
+                    {
+                        "title": "组",
+                        "icon": "group",
+                        "link": reverse_lazy("admin:auth_group_changelist"),
+                    },
+                ],
+            },
+        ],
+    },
+}
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

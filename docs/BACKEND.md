@@ -1,7 +1,7 @@
 # DiskSentry 管理后台（Django MVP）
 
 > 版本：0.2.0 MVP
-> 技术基线：Django 5.2 LTS + Django Admin + Django Ninja + Django Templates + SQLite
+> 技术基线：Django 5.2 LTS + Django Admin + django-unfold + Django Ninja + Django Templates + SQLite
 > 原则：只读扫描、告警、Dry-run；**没有执行器，不会自动删除**。
 
 ## 1. 目标与非目标
@@ -28,7 +28,8 @@ backend/
 ├── config/                 # Django settings/urls/wsgi/asgi
 ├── core/
 │   ├── models.py           # 服务器、计划、阈值、策略、AI/通知、快照、任务、告警、审计
-│   ├── admin.py            # Django Admin CRUD
+│   ├── admin.py            # Django Admin CRUD（Unfold 主题）
+│   ├── unfold_dashboard.py # Admin 首页统计卡片
 │   ├── views.py            # 仪表盘、服务器详情、告警、状态
 │   ├── api.py              # Django Ninja 只读 API
 │   ├── mcp_server.py       # 只读 stdio MCP（Django ORM）

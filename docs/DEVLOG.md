@@ -2,6 +2,44 @@
 
 > 按日期倒序排列，不复制 Git 提交列表。
 
+## 2026-12-02 — django-unfold 美化 Admin
+
+### 目标
+
+按用户要求用 `django-unfold` 替换内置 Admin 的陈旧外观，同时保留 Django Admin 的权限与 CRUD。
+
+### 完成内容
+
+- 安装 `django-unfold==0.111.0`（要求 Python ≥3.13、Django ≥5.2）。
+- `INSTALLED_APPS` 加入 `unfold`、`unfold.contrib.filters/forms/inlines`，排在 `django.contrib.admin` 前。
+- Admin 类改用 `unfold.admin.ModelAdmin` / `StackedInline`。
+- 配置 `UNFOLD`：站点标题、环境标识、侧边栏导航（监控/服务器/扫描/阈值/AI/审计/认证）、搜索。
+- 新增 `DASHBOARD_CALLBACK` 与自定义 `core/templates/admin/index.html`：服务器数、未确认告警、监控入口、自动清理状态、最近扫描任务，再保留默认 App 列表。
+- `TEMPLATES.DIRS` 加入 `core/templates`，确保自定义 `admin/index.html` 覆盖 Unfold 默认模板。
+
+### 遇到的问题
+
+- 初次截图仍是旧样式：预览窗口只有 800px 宽，Unfold 侧边栏在窄视口折叠；切到 1400px 后正常。
+- Unfold 的 `admin/index.html` 属于 `unfold` app，必须把项目模板目录放到 `TEMPLATES.DIRS`，否则 `core` 模板在 app 顺序中晚于 Unfold，无法覆盖。
+- 服务器表单字段标签最初显示英文；已补 90 个 `verbose_name` 并生成迁移 `0002`，表单标签已中文化。
+
+### 验证（证据）
+
+- `.venv/bin/python backend/manage.py check`：无问题。
+- `(cd backend && ../.venv/bin/python -m pytest)`：18 passed。
+- `ruff check backend src tests`：通过。
+- 浏览器 1400px：`/admin/` 显示 Unfold 侧边栏、统计卡片、最近任务与 App 列表；`/admin/core/server/1/change/` 表单已换 Unfold 样式。
+- 自定义 `/` 仪表盘保持正常。
+
+### 遗留
+
+- Admin 列表过滤器/搜索体验可继续优化。
+- 生产部署需 `collectstatic`，Unfold 静态资源由 Nginx 提供。
+
+### 相关提交
+
+- 待提交并推送。
+
 ## 2026-12-01 — Django 管理后台 v0.2 MVP
 
 ### 目标
