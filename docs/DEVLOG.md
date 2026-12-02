@@ -26,6 +26,7 @@
   - 新增 `deploy/gunicorn.conf.py`、Nginx/HTTPS 示例、systemd service/timer 示例。
   - 新增 `scripts/backup.py` / `backup.sh`（SQLite 在线备份 + 14 天保留）。
   - 新增 `docs/PRODUCTION.md`，更新 `docs/DEPLOY.md`、`docs/BACKEND.md`、`docs/STATUS.md`。
+- **后台守护与自启**：新增 `scripts/run-admin.sh`、`deploy/com.disksentry.admin.plist`、`scripts/install-admin.sh`；launchd `KeepAlive` + `RunAtLoad`，实测 kill 进程后自动拉起（runs 2 → 3，HTTP 302）。AI Key 由包装脚本在运行时从本机凭据文件读取，不写入仓库/plist。
 - **测试**：新增 `backend/core/tests/test_plans.py`；后端 21 项通过；CLI 78 项通过（1 skip）；`ruff check` 通过。
 
 ### 遇到的问题

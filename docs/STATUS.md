@@ -25,19 +25,19 @@
 - **auto_plan 已接入**：处理策略为 `auto_plan` 时，扫描后按已启用规则自动生成 `CleanupPlan`；服务器详情/清理计划/规则页面可查看候选和 Dry-run 预览。远程计划联调成功：`rotated-logs` 规则生成 16 个候选（42.3 KiB）。
 - **后台 MCP 真实 stdio 测试**：`initialize`、`tools/list`、`tools/call`（`list_servers`、`server_summary`）通过，协议 `2025-06-18`，退出码 0。已在 Claude Desktop 中加载 `disksentry-admin`，并实测 `list_servers` 返回两台服务器。
 - **Admin UI**：Unfold 主题、自定义统计卡片、中文标签、下拉过滤器、状态徽章、分页/全宽列表。
-- **调度**：`run_due_scans` 带文件锁；macOS launchd 已安装（`com.disksentry.scheduler`，每 5 分钟，已验证 runs=2 / exit 0），并提供 Linux systemd timer 示例。
+- **调度与守护**：`run_due_scans` 带文件锁；macOS launchd 已安装后台守护 `com.disksentry.admin`（KeepAlive + RunAtLoad，崩溃后实测自动拉起）和调度器 `com.disksentry.scheduler`（每 5 分钟，已验证 runs=2 / exit 0），并提供 Linux systemd timer 示例。
 - **生产化配置**：SQLite/PostgreSQL 切换、Gunicorn 配置、Nginx/HTTPS 示例、systemd 服务、SQLite 备份脚本与生产清单，见 `docs/PRODUCTION.md`。
 - **测试**：后端 21 项通过；CLI 78 项通过（1 项 macOS `/proc` 跳过）；`ruff check` 通过；浏览器实测服务器详情、计划详情、规则页。
 
 ## 当前运行
 
-- 本地后台：`http://127.0.0.1:8770`；管理员 `admin`，密码在 `backend/.admin-password`（已 gitignore，请登录后修改）。
+- 本地后台：`http://127.0.0.1:8770`，由 launchd `com.disksentry.admin` 托管（KeepAlive，崩溃自动重启）。管理员 `admin`，密码在 `backend/.admin-password`（已 gitignore，请登录后修改）。
 - 测试服务器：`root@139.196.139.148:12272`，agent 在 `/opt/disksentry`，规则配置已部署。
 - GitHub 私有仓库：<https://github.com/xulongzhuiyi/DiskSentry>。
 
 ## 下一步
 
-1. **定时任务已安装**：`launchctl print gui/501/com.disksentry.scheduler` 可查看；日志在 `backend/data/logs/scheduler.*.log`。
+1. **定时任务已安装**：`com.disksentry.admin`（后台守护）与 `com.disksentry.scheduler`（每 5 分钟）均由 launchd 托管；日志在 `backend/data/logs/`。
 2. **Claude Desktop 已接入**：`disksentry-admin` 已在 Claude Desktop 中加载，`list_servers` 实测返回两台服务器；后续可直接让 Claude 查询快照、异常和扫描历史。
 3. **启用清理规则**：默认 `config/rules.toml` 没有启用规则；确认哪些示例规则可用于自动计划后，把 `enabled` 改为 `true`（仍只生成 Dry-run）。
 4. **生产部署**：按 `docs/PRODUCTION.md` 选择 PostgreSQL + Gunicorn + Nginx/HTTPS，并配置备份。

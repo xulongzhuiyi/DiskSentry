@@ -103,6 +103,33 @@ cd <remote_project_path> && PYTHONPATH=src python3 -m disksentry \
 .venv/bin/python backend/manage.py run_due_scans
 ```
 
+### 5.1 macOS 守护进程（推荐本机使用）
+
+后台与调度器都已提供 launchd 守护：
+
+| Label | 作用 | 安装脚本 |
+| --- | --- | --- |
+| `com.disksentry.admin` | Django 后台，127.0.0.1:8770，KeepAlive + RunAtLoad | `scripts/install-admin.sh` |
+| `com.disksentry.scheduler` | 每 5 分钟执行 `run_due_scans` | `scripts/install-scheduler.sh` |
+
+`com.disksentry.admin` 使用 `launchd` 的 `KeepAlive`，进程崩溃或退出后会自动拉起；开机/登录时由 `RunAtLoad` 启动。日志在 `backend/data/logs/admin.out.log` / `admin.err.log`。
+
+查看状态：
+
+```bash
+launchctl print gui/$(id -u)/com.disksentry.admin
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8770/
+```
+
+停止/卸载：
+
+```bash
+launchctl bootout gui/$(id -u)/com.disksentry.admin
+rm ~/Library/LaunchAgents/com.disksentry.admin.plist
+```
+
+AI Key 由 `scripts/run-admin.sh` 在启动时从本机凭据文件读取，不写入仓库或 plist；读取失败时 AI 功能自动跳过，不影响后台启动。
+
 已提供：
 
 - macOS：`deploy/com.disksentry.scheduler.plist` + `scripts/install-scheduler.sh`（每 5 分钟，安装到 `~/Library/LaunchAgents`）。本机已安装 `com.disksentry.scheduler`，验证 runs=2 / exit 0。
