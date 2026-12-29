@@ -28,23 +28,26 @@
 
 ### 遇到的问题
 
-- 自动安全策略拦截了本地 SSH/SCP 远程写操作和宝塔 MCP `Upload`，因此 7 台服务器尚未实际部署 agent。
+- 自动安全策略拦截了本地 SSH/SCP 远程写操作和宝塔 MCP `Upload`，用户明确授权后通过部署脚本完成 7 台服务器 agent 安装。
 - 宝塔 6 台服务器的 `python3` 是 3.6.8，无法运行 agent，需要改用面板 pyenv 的 Python。
+- 部署脚本首版只处理第一台：循环内校验用 SSH 未关闭 stdin，读走了 here-string 中剩余的服务器列表；已加 `< /dev/null` 修复。
 
 ### 解决方法
 
-- 本轮先完成后台登记与配置（写入成功），并为部署受阻提供可直接执行的脚本；待用户运行 `./scripts/deploy-agents.sh` 后即可开始远程扫描。
+- 用户授权后执行 `./scripts/deploy-agents.sh`，8 台全部部署并校验通过；脚本把成功主机的扫描计划重置为当前时间。
 - 将 `remote_python` 显式设为 `/www/server/panel/pyenv/bin/python3`。
+- 部署脚本的校验 SSH 加 `< /dev/null`；8 台全部部署完成。
 
 ### 验证（证据）
 
 - `disksentry-admin` 的 `list_servers` 返回 8 台启用服务器 + 1 台停用演示服务器。
-- `bash -n scripts/deploy-agents.sh` 通过；脚本的服务器行查询输出 8 行，密钥路径与 Python 路径正确。
-- 未验证：7 台服务器的实际部署与扫描（需用户执行部署脚本）。
+- `bash -n scripts/deploy-agents.sh` 通过；部署脚本输出 8 台 `OK` 与规则校验通过。
+- 首轮调度扫描（`run_due_scans --limit 10`）：徐龙-上海 job #1028、徐龙-广东 #1029、君华-德国 #1030、君华-美国 #1031、君华-上海 #1032、君华-杭州 #1033、良友-杭州 #1034、良友-美国 #1035，全部 `status=success`、`error=-`。
+- 后台 MCP 核对：8 台启用服务器最近状态均为 `success`。
 
 ### 遗留
 
-- 运行 `./scripts/deploy-agents.sh` 部署 7 台服务器 agent，并在后台确认首次扫描成功。
+- 查看并处理首轮扫描产生的告警（4 台各 1 条、徐龙-上海 11 条）。
 
 ## 2026-12-02 — 远程 agent、AI、auto_plan、MCP 与生产化
 

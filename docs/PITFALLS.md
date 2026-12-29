@@ -274,4 +274,12 @@
 - 原因：这些动作会修改远程服务器文件系统，属于自动模式禁止或需用户批准的操作。
 - 解决方法：不要在自动模式下绕过拦截；使用 `scripts/deploy-agents.sh` 由用户在本机手动执行，或为用户显式授权对应的远程写操作。
 - 相关文件：`scripts/deploy-agents.sh`、`docs/DEPLOY.md`
-- 状态：待用户执行部署脚本
+- 状态：已由用户授权后完成部署
+
+## PITFALL-035：shell 循环内 ssh 会消耗循环的 stdin
+
+- 现象：`deploy-agents.sh` 的 `while read ... done <<< "$rows"` 只处理了第一台服务器，其余 7 台被跳过。
+- 原因：循环内的校验用 `ssh` 没有重定向 stdin，OpenSSH 把 here-string 中剩余的服务器列表读走并发送到远端 stdin。
+- 解决方法：校验用 SSH 加 `< /dev/null`；部署用 SSH 已显式 `< "$TARBALL"`。
+- 相关文件：`scripts/deploy-agents.sh`
+- 状态：已解决

@@ -7,7 +7,7 @@ MANAGE="$ROOT/backend/manage.py"
 TARBALL="$(mktemp /tmp/disksentry-agent.XXXXXX.tgz)"
 trap 'rm -f "$TARBALL"' EXIT
 
-tar -czf "$TARBALL" \
+COPYFILE_DISABLE=1 tar -czf "$TARBALL" \
   --exclude='__pycache__' \
   --exclude='*.egg-info' \
   -C "$ROOT" src/disksentry config/rules.toml pyproject.toml
@@ -35,7 +35,7 @@ while IFS='|' read -r name host port user key python; do
     continue
   fi
   if ssh "${ssh_opts[@]}" "$user@$host" \
-    "cd /opt/disksentry && PYTHONPATH=src '$python' -m disksentry --config config/rules.toml rules validate"; then
+    "cd /opt/disksentry && PYTHONPATH=src '$python' -m disksentry --config config/rules.toml rules validate" < /dev/null; then
     echo "OK: $name ($host)"
     deployed="${deployed}${deployed:+,}$host"
   else
