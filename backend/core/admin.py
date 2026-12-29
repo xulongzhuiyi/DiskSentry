@@ -391,6 +391,10 @@ class CleanupPlanAdmin(BadgeAdminMixin, UnfoldModelAdmin):
         "note",
         "payload",
         "error",
+        "reviewed_by",
+        "reviewed_at",
+        "review_note",
+        "ai_analysis",
         "created_at",
     )
     date_hierarchy = "created_at"
@@ -400,6 +404,8 @@ class CleanupPlanAdmin(BadgeAdminMixin, UnfoldModelAdmin):
     def plan_status_badge(self, obj):
         tones = {
             CleanupPlan.Status.PENDING: "amber",
+            CleanupPlan.Status.CONFIRMED: "green",
+            CleanupPlan.Status.REJECTED: "red",
             CleanupPlan.Status.EMPTY: "gray",
             CleanupPlan.Status.ERROR: "red",
         }

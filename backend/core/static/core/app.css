@@ -262,3 +262,15 @@ tbody tr:hover { background: #fafbfc; }
   border: 1px solid transparent;
 }
 .tabs a.active { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+.form-row { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.form-row label { color: var(--muted); font-size: 12px; }
+textarea, select {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+textarea { width: 100%; resize: vertical; }

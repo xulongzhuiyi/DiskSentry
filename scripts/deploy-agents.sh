@@ -7,10 +7,20 @@ MANAGE="$ROOT/backend/manage.py"
 TARBALL="$(mktemp /tmp/disksentry-agent.XXXXXX.tgz)"
 trap 'rm -f "$TARBALL"' EXIT
 
-COPYFILE_DISABLE=1 tar -czf "$TARBALL" \
-  --exclude='__pycache__' \
-  --exclude='*.egg-info' \
-  -C "$ROOT" src/disksentry config/rules.toml pyproject.toml
+build_payload() {
+  local config_file="$1"
+  local stage
+  stage="$(mktemp -d /tmp/disksentry-stage.XXXXXX)"
+  mkdir -p "$stage/src" "$stage/config"
+  cp -R "$ROOT/src/disksentry" "$stage/src/disksentry"
+  cp "$ROOT/pyproject.toml" "$stage/pyproject.toml"
+  cp "$config_file" "$stage/config/rules.toml"
+  COPYFILE_DISABLE=1 tar -czf "$TARBALL" \
+    --exclude='__pycache__' \
+    --exclude='*.egg-info' \
+    -C "$stage" src config/rules.toml pyproject.toml
+  rm -rf "$stage"
+}
 
 rows="$("$PY" "$MANAGE" shell -v 0 -c "
 from core.models import Server
@@ -24,6 +34,11 @@ failed=0
 while IFS='|' read -r name host port user key python; do
   [ -z "$host" ] && continue
   echo "==> 部署 $name ($host)"
+  config_file="$ROOT/config/servers/$host.toml"
+  if [ ! -f "$config_file" ]; then
+    config_file="$ROOT/config/rules.toml"
+  fi
+  build_payload "$config_file"
   ssh_opts=(-p "$port" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30)
   if [ -n "$key" ]; then
     ssh_opts+=(-i "$key")

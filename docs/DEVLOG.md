@@ -2,6 +2,44 @@
 
 > 按日期倒序排列，不复制 Git 提交列表。
 
+## 2026-12-29 — 计划页人工审核、文件解释与分服务器规则
+
+### 目标
+
+让 Dry-run 计划页真正能帮助用户判断文件能否确认，并补齐 8 台服务器各自可用的清理规则。
+
+### 完成内容
+
+- 计划状态 `pending_approval` 增加“确认计划 / 驳回”表单：记录审核人、时间、备注和 `AuditEvent`，状态确认后显示“已人工确认（未执行删除）”；仍然没有任何删除或移动文件的逻辑。
+- 新增 `backend/core/services/plan_advice.py`：按规则与路径解释候选文件类型（APT 压缩日志、自动更新日志、Let's Encrypt、站点访问/错误日志、OneAV 残留/轮转日志、SSSD 等），给出逐项建议与规则级汇总建议。
+- 计划详情展示关联快照的磁盘使用负荷（≥80% 警告，≥90% 严重）、逐文件类型/用途列和规则级专业建议。
+- AI 设置中新增计划分析：计划页“AI 生成清理建议”按需调用，只发送脱敏路径摘要和文件元数据，结果写入 `CleanupPlan.ai_analysis`，不执行任何操作。
+- 新增迁移 `0004_cleanupplan_ai_analysis_cleanupplan_review_note_and_more`。
+- 为 8 台服务器创建 `config/servers/<host>.toml`；`scripts/deploy-agents.sh` 改为按服务器打包对应规则；新增 `scripts/deploy-rules.sh` 仅下发规则并校验。
+- 后端测试 26 项通过，`ruff check` 通过；在真实计划 `#6`（广东服务器，20 个候选文件）上验证新页面字段全部渲染。
+- 用户批准后执行 `scripts/deploy-rules.sh`，8 台服务器规则全部下发并 `rules validate` 通过；为每台生成验证计划 #8–#15，全部 `pending_approval` 且非空，计划页正确区分免费 WAF 日志、站点历史日志备份、APT/自动更新、OneAV、SSSD 等类型。
+
+### 遇到的问题
+
+- 规则文件已在本地通过 TOML 与 `parse_config` 校验，但远程下发被自动权限模式拦截（`Remote Shell Writes`），需要在用户批准后执行 `scripts/deploy-rules.sh`。
+- `/var/log` 顶层因属于保护/宽泛根，不能作为规则根；因此只针对 `/var/log/apt`、`unattended-upgrades`、`letsencrypt`、`oneav`、`sssd` 等具体子目录建规则。
+- 部分服务器 `/www/wwwlogs` 的旧日志为 0 字节或均为当前活跃日志，规则保留最新 5 个且只选 30 天以上文件，避免列出仍在写入的日志。
+- `/www/wwwlogs` 下除 Nginx 站点日志外还有 `free_waf_log/`（宝塔免费 WAF 日志）和 `history_backups/`（站点历史日志压缩备份）；计划页已为这两类增加独立解释，避免误当成普通访问日志。
+- 多台服务器的 `/www/wwwlogs` 旧日志超过规则 `max_files=500`，验证计划只展示前 500 个；如需完整列出可后续拆分规则或提高上限并重新下发。
+
+### 验证（证据）
+
+- `pytest`（backend）：`26 passed`。
+- `ruff check backend scripts`：通过。
+- `scripts/deploy-rules.sh`：8 台全部 `OK`，规则数量分别为 4/3/2/2/2/2/2/2。
+- 生成计划 #8–#15：全部 `pending_approval`、`file_count > 0`。
+- 使用 Django test client 请求 `/plans/6/` 及新计划页，确认包含“人工审核”“确认计划（仅记录审核，不执行删除）”“文件类型与用途”“APT 轮转日志（压缩）”“宝塔免费 WAF 日志”“站点历史日志备份（压缩）”“OneAV 卸载残留日志”“SSSD 轮转日志”“磁盘负荷（来自关联快照）”“AI 生成清理建议”等字段。
+
+### 遗留
+
+- AI 计划建议按钮依赖后台环境中的 AI Key；本页尚未实际点击调用验证。
+- 改动尚未提交 Git。
+
 ## 2026-12-29 — 纳管全部 8 台服务器
 
 ### 目标

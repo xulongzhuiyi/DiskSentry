@@ -51,11 +51,21 @@ ssh -p <ssh-port> <user>@<host> \
 
 脚本会：
 
-1. 打包 `src/disksentry`、`pyproject.toml`、`config/rules.toml`；
+1. 按服务器读取 `config/servers/<host>.toml`（不存在时回退 `config/rules.toml`），打包 `src/disksentry`、`pyproject.toml` 与该服务器规则配置（作为远端 `config/rules.toml`）；
 2. 从 Django 后台读取所有启用且非本机的服务器（按记录顺序）；
 3. 使用各服务器的 `ssh_port` / `ssh_user` / `ssh_key_path` 将 agent 解压到 `/opt/disksentry`；
 4. 用各服务器的 `remote_python` 执行 `rules validate`；
 5. 把部署成功服务器的 `ScanSchedule.next_run_at` 重置为当前时间，等待调度器扫描。
+
+### 2.3 只下发分服务器规则
+
+只更新各服务器 `/opt/disksentry/config/rules.toml`、不重传代码时运行：
+
+```bash
+./scripts/deploy-rules.sh
+```
+
+脚本从后台读取启用且非本机的服务器，使用 `config/servers/<host>.toml` 逐个通过 SSH 写入并执行 `rules validate`。分服务器规则文件位于 `config/servers/`，按各服务器实际存在的日志目录配置：`/www/wwwlogs`（站点访问/错误日志、宝塔免费 WAF 日志与站点历史日志备份，每组保留最新 5 个、30 天以上）、`/var/log/apt`、`/var/log/unattended-upgrades`、`/var/log/letsencrypt`、`/var/log/oneav`（已卸载残留或活跃代理轮转日志分开处理）、`/var/log/sssd`。所有规则只生成 Dry-run 候选。已对全部 8 台服务器完成下发并验证生成计划 #8–#15。
 
 注意：宝塔服务器的默认 `python3` 可能是 3.6.8（低于 agent 要求的 3.11），需要把 `Server.remote_python` 设为 `/www/server/panel/pyenv/bin/python3`（Python 3.13）或系统中其他 ≥3.11 的解释器。
 

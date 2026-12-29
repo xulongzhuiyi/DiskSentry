@@ -291,3 +291,11 @@
 - 解决方法：需要清理候选时进入“清理规则”页，对具体规则（例如 `rotated-logs`）点击“生成 Dry-run 计划”，或在规则配置中启用规则；空计划提示已补充明确原因。
 - 相关文件：`backend/core/services/plans.py`、`backend/core/templates/core/server_detail.html`、`config/rules.toml`
 - 状态：已修复提示与文档说明
+
+## PITFALL-037：计划页只有状态与路径，用户无法判断能否确认
+
+- 现象：计划状态显示“待人工确认”，但页面没有确认/驳回入口；候选文件只列路径与大小，用户不知道文件类型和用途，无法做确认决策。
+- 原因：计划生成侧实现了候选与风险字段，但计划详情页没有把审核动作和文件解释呈现出来。
+- 解决方法：计划页增加人工审核（只记录审核，不执行删除）、逐文件类型/用途与建议、规则级建议、关联快照磁盘负荷，以及按需 AI 清理建议；文件解释由本地确定性规则生成，不依赖 AI。
+- 相关文件：`backend/core/templates/core/plan_detail.html`、`backend/core/services/plan_advice.py`、`backend/core/views.py`
+- 状态：已修复

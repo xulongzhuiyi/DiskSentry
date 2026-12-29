@@ -449,6 +449,8 @@ class CleanupPlan(models.Model):
 
     class Status(models.TextChoices):
         PENDING = "pending_approval", "待人工确认"
+        CONFIRMED = "confirmed", "已人工确认（未执行删除）"
+        REJECTED = "rejected", "已驳回"
         EMPTY = "empty", "无候选"
         ERROR = "error", "生成失败"
 
@@ -478,6 +480,10 @@ class CleanupPlan(models.Model):
     note = models.TextField(blank=True, verbose_name="备注")
     payload = models.JSONField(default=dict, verbose_name="计划 JSON")
     error = models.TextField(blank=True, verbose_name="错误")
+    reviewed_by = models.CharField(max_length=150, blank=True, verbose_name="审核人")
+    reviewed_at = models.DateTimeField(null=True, blank=True, verbose_name="审核时间")
+    review_note = models.TextField(blank=True, verbose_name="审核备注")
+    ai_analysis = models.TextField(blank=True, verbose_name="AI 清理建议")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
 
     class Meta:

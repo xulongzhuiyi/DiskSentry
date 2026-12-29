@@ -122,3 +122,79 @@ group_by = "none"
     assert plan.status == CleanupPlan.Status.EMPTY
     assert "根目录不存在" in plan.note
     assert str(missing_root) in plan.note
+
+
+@pytest.mark.django_db
+def test_plan_advice_explains_apt_logs(planned_server):
+    from core.services.plan_advice import guide_for_item
+
+    guide = guide_for_item({"path": "/var/log/apt/term.log.11.gz", "rule_id": "rotated-logs"})
+    assert "APT" in guide["type"]
+    assert guide["tone"] == "safe"
+
+
+def test_plan_advice_explains_waf_logs_and_history_backups():
+    from core.services.plan_advice import guide_for_item
+
+    waf = guide_for_item(
+        {"path": "/www/wwwlogs/free_waf_log/example.com_2026-08-14.log", "rule_id": "www-logs-old"}
+    )
+    assert "WAF" in waf["type"]
+    assert waf["tone"] == "caution"
+
+    backup = guide_for_item(
+        {
+            "path": "/www/wwwlogs/history_backups/example.com/example.com_access.gz",
+            "rule_id": "www-logs-old",
+        }
+    )
+    assert "历史日志备份" in backup["type"]
+    assert backup["tone"] == "caution"
+
+
+@pytest.mark.django_db
+def test_plan_detail_shows_advice_and_review_actions(planned_server):
+    from django.contrib.auth import get_user_model
+    from django.test import Client
+    from django.urls import reverse
+
+    plan = create_plan(planned_server)
+    user = get_user_model().objects.create_user(username="reviewer")
+    client = Client(HTTP_HOST="127.0.0.1")
+    client.force_login(user)
+    response = client.get(reverse("core:plan_detail", args=[plan.pk]))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "人工审核" in content
+    assert "确认计划（仅记录审核，不执行删除）" in content
+    assert "文件类型与用途" in content
+    assert "专业清理建议" in content
+
+
+@pytest.mark.django_db
+def test_plan_review_confirm_records_without_deleting(planned_server):
+    from django.contrib.auth import get_user_model
+    from django.test import Client
+    from django.urls import reverse
+
+    from core.models import AuditEvent
+
+    plan = create_plan(planned_server)
+    candidate = plan.items[0]["path"]
+    user = get_user_model().objects.create_user(username="reviewer")
+    client = Client(HTTP_HOST="127.0.0.1")
+    client.force_login(user)
+    response = client.post(
+        reverse("core:plan_review", args=[plan.pk]),
+        {"decision": "confirm", "review_note": "旧日志已核对"},
+    )
+    assert response.status_code == 302
+    plan.refresh_from_db()
+    assert plan.status == CleanupPlan.Status.CONFIRMED
+    assert plan.reviewed_by == "reviewer"
+    assert plan.review_note == "旧日志已核对"
+    assert plan.reviewed_at is not None
+    assert AuditEvent.objects.filter(
+        action="cleanup_plan_confirmed", server=planned_server
+    ).exists()
+    assert os.path.exists(candidate)

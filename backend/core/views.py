@@ -9,8 +9,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import AISettings, Alert, CleanupPlan, NotificationSettings, ScanJob, Server
-from .services.ai import AIServiceError, analyze_snapshot
+from .models import (
+    AISettings,
+    Alert,
+    AuditEvent,
+    CleanupPlan,
+    NotificationSettings,
+    ScanJob,
+    Server,
+)
+from .services.ai import AIServiceError, analyze_plan, analyze_snapshot
+from .services.plan_advice import build_plan_guidance, guide_for_item
 from .services.plans import PlanError, create_plan, rule_summary, rules_path
 from .services.scanning import run_scan
 
@@ -158,7 +167,73 @@ def plan_detail(request, pk: int):
     plan = get_object_or_404(
         CleanupPlan.objects.select_related("server", "snapshot"), pk=pk
     )
-    return render(request, "core/plan_detail.html", {"plan": plan})
+    items = []
+    for item in plan.items:
+        enriched = dict(item)
+        enriched["guide"] = guide_for_item(item)
+        items.append(enriched)
+    return render(
+        request,
+        "core/plan_detail.html",
+        {
+            "plan": plan,
+            "items": items,
+            "guidance": build_plan_guidance(plan),
+            "ai": AISettings.load(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def plan_review(request, pk: int):
+    plan = get_object_or_404(CleanupPlan.objects.select_related("server"), pk=pk)
+    decision = request.POST.get("decision", "")
+    if decision not in {"confirm", "reject"}:
+        messages.error(request, "无效的审核操作。")
+        return redirect("core:plan_detail", pk=plan.pk)
+    if plan.status != CleanupPlan.Status.PENDING:
+        messages.warning(request, "只有“待人工确认”的计划可以审核。")
+        return redirect("core:plan_detail", pk=plan.pk)
+    confirmed = decision == "confirm"
+    plan.status = (
+        CleanupPlan.Status.CONFIRMED if confirmed else CleanupPlan.Status.REJECTED
+    )
+    plan.reviewed_by = request.user.get_username()[:150]
+    plan.reviewed_at = timezone.now()
+    plan.review_note = request.POST.get("review_note", "").strip()[:2000]
+    plan.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_note"])
+    AuditEvent.objects.create(
+        actor=request.user,
+        action="cleanup_plan_confirmed" if confirmed else "cleanup_plan_rejected",
+        server=plan.server,
+        detail={
+            "plan_id": plan.plan_id,
+            "decision": decision,
+            "note": plan.review_note,
+            "executed": False,
+        },
+    )
+    if confirmed:
+        messages.success(
+            request, "已记录人工确认结果；当前版本没有删除执行器，不会删除任何文件。"
+        )
+    else:
+        messages.success(request, "已驳回计划并记录审核结果。")
+    return redirect("core:plan_detail", pk=plan.pk)
+
+
+@login_required
+@require_POST
+def plan_ai_analyze(request, pk: int):
+    plan = get_object_or_404(CleanupPlan.objects.select_related("server"), pk=pk)
+    try:
+        analyze_plan(plan, force=True)
+    except AIServiceError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "AI 清理建议已生成。")
+    return redirect("core:plan_detail", pk=plan.pk)
 
 
 @login_required

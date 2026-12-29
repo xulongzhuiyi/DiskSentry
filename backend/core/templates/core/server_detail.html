@@ -57,7 +57,7 @@
           <td>{{ plan.created_at|date:"m-d H:i" }}</td>
           <td class="mono"><a href="{% url 'core:plan_detail' plan.pk %}">{{ plan.plan_id }}</a></td>
           <td>{{ plan.get_trigger_display }}</td>
-          <td><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></td>
+          <td><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'confirmed' %}success{% elif plan.status == 'rejected' or plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></td>
           <td>{{ plan.file_count }}</td>
           <td>{{ plan.total_bytes|human_bytes }}</td>
           <td>{{ plan.risk }}</td>

@@ -19,7 +19,7 @@
     <span class="badge warning">仅预览，不执行删除</span>
   </div>
   <div class="info-grid">
-    <div><span class="label">状态</span><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></div>
+    <div><span class="label">状态</span><span class="badge {% if plan.status == 'pending_approval' %}partial{% elif plan.status == 'confirmed' %}success{% elif plan.status == 'rejected' or plan.status == 'error' %}critical{% endif %}">{{ plan.get_status_display }}</span></div>
     <div><span class="label">触发方式</span>{{ plan.get_trigger_display }}</div>
     <div><span class="label">规则版本</span><span class="mono">{{ plan.rule_version|default:"-" }}</span></div>
     <div><span class="label">规则</span><span class="mono">{{ plan.rules|join:", "|default:"-" }}</span></div>
@@ -32,22 +32,123 @@
   {% if plan.error %}<pre class="error-box">{{ plan.error }}</pre>{% endif %}
 </section>
 
-{% if plan.items %}
+{% if plan.snapshot and plan.snapshot.payload.disk %}
 <section class="panel">
-  <div class="panel-head"><h2>候选文件</h2><span class="muted">{{ plan.items|length }} 条</span></div>
+  <div class="panel-head"><h2>磁盘负荷（来自关联快照）</h2></div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>路径</th><th>大小</th><th>修改时间</th><th>类型</th><th>规则</th><th>风险</th><th>说明</th></tr></thead>
+      <thead><tr><th>挂载点</th><th>文件系统</th><th>总容量</th><th>已用</th><th>可用</th><th>使用率</th></tr></thead>
       <tbody>
-      {% for item in plan.items %}
+      {% for disk in plan.snapshot.payload.disk %}
         <tr>
-          <td class="mono">{{ item.path }}</td>
+          <td class="mono">{{ disk.mountpoint }}</td>
+          <td>{{ disk.fstype }}</td>
+          <td>{{ disk.total_bytes|human_bytes }}</td>
+          <td>{{ disk.used_bytes|human_bytes }}</td>
+          <td>{{ disk.avail_bytes|human_bytes }}</td>
+          <td>
+            <span class="mono">{{ disk.used_pct|floatformat:1 }}%</span>
+            {% if disk.used_pct >= 90 %}<span class="badge critical">严重</span>
+            {% elif disk.used_pct >= 80 %}<span class="badge warning">预警</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel" id="review">
+  <div class="panel-head">
+    <h2>人工审核</h2>
+    <span class="badge warning">仅记录审核结果，不执行删除</span>
+  </div>
+  {% if plan.status == 'pending_approval' and plan.items %}
+  <p class="muted">请先阅读下方“专业清理建议”和每个候选文件的类型与用途说明。确认后会记录审核人、时间和备注，但当前版本没有删除执行器，不会删除任何文件。</p>
+  <form method="post" action="{% url 'core:plan_review' plan.pk %}">
+    {% csrf_token %}
+    <div class="form-row">
+      <label for="review_note">审核备注（可选）</label>
+      <textarea id="review_note" name="review_note" rows="2" maxlength="2000" placeholder="例如：已核对，均为旧轮转日志；待维护窗口再由人工处理"></textarea>
+    </div>
+    <div class="actions">
+      <button class="button" type="submit" name="decision" value="confirm">确认计划（仅记录审核，不执行删除）</button>
+      <button class="button secondary" type="submit" name="decision" value="reject">驳回计划</button>
+    </div>
+  </form>
+  {% elif plan.status == 'pending_approval' %}
+  <p class="empty">该计划没有候选文件，无需人工确认。</p>
+  {% elif plan.reviewed_at %}
+  <div class="info-grid">
+    <div><span class="label">审核结果</span>{{ plan.get_status_display }}</div>
+    <div><span class="label">审核人</span>{{ plan.reviewed_by|default:"-" }}</div>
+    <div><span class="label">审核时间</span>{{ plan.reviewed_at|date:"Y-m-d H:i:s" }}</div>
+    <div><span class="label">审核备注</span>{{ plan.review_note|default:"-" }}</div>
+  </div>
+  <p class="muted small">当前版本没有删除执行器；审核结果仅作记录，不代表文件已被删除。</p>
+  {% else %}
+  <p class="empty">当前状态为“{{ plan.get_status_display }}”，没有可执行的人工审核操作。</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>专业清理建议</h2>
+      <p class="muted">由规则与文件类型自动生成；可按需叠加 AI 建议。</p>
+    </div>
+    {% if plan.items %}
+    <form method="post" action="{% url 'core:plan_ai_analyze' plan.pk %}">
+      {% csrf_token %}
+      <button class="button secondary small" type="submit" {% if not ai.enabled %}title="AI 已在后台设置中禁用"{% endif %}>AI 生成清理建议</button>
+    </form>
+    {% endif %}
+  </div>
+  <ul class="plain-list">
+    {% for line in guidance.overall %}
+      <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+  {% if guidance.rules %}
+  <h3>按规则建议</h3>
+  <ul class="plain-list">
+    {% for rule in guidance.rules %}
+      <li><span class="strong">{{ rule.label }}</span>：{{ rule.count }} 个文件，约 {{ rule.bytes|human_bytes }}。{{ rule.advice }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if plan.ai_analysis %}
+    <div class="ai-box"><h3>AI 清理建议</h3><div class="ai-text">{{ plan.ai_analysis|linebreaks }}</div></div>
+  {% elif plan.items %}
+    <p class="muted small">AI 建议会结合计划元数据解释文件类型与人工核查步骤；不执行命令、不输出删除命令。</p>
+  {% endif %}
+</section>
+
+{% if items %}
+<section class="panel">
+  <div class="panel-head"><h2>候选文件</h2><span class="muted">{{ items|length }} 条</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>文件路径</th><th>大小</th><th>最后修改</th><th>文件类型与用途</th><th>清理建议</th><th>规则 / 风险</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td>
+            <div class="mono">{{ item.path }}</div>
+            {% if item.reason %}<div class="muted small">筛选依据：{{ item.reason }}</div>{% endif %}
+          </td>
           <td>{{ item.size|human_bytes }}</td>
           <td>{{ item.mtime|epoch_date }}</td>
-          <td>{{ item.category }}</td>
-          <td>{{ item.rule_id }}</td>
-          <td>{{ item.risk }}</td>
-          <td class="muted">{{ item.reason|default:"-" }}</td>
+          <td>
+            <span class="badge {% if item.guide.tone == 'safe' %}success{% else %}warning{% endif %}">{{ item.guide.type }}</span>
+            <div class="muted small">{{ item.guide.description }}</div>
+          </td>
+          <td class="small">{{ item.guide.advice }}</td>
+          <td>
+            <span class="mono">{{ item.rule_id }}</span>
+            <div class="muted small">{{ item.risk }}</div>
+          </td>
         </tr>
       {% endfor %}
       </tbody>
