@@ -1,5 +1,9 @@
 # DiskSentry
 
+> [!WARNING]
+> **版本 0.1 — 早期实验原型，非成熟产品**
+> 本项目已停止继续开发，仅作学习、实验和代码留存。功能完整性、清理建议准确性、安全性和稳定性均未达到生产可用标准，请勿用于生产环境。生产环境请使用宝塔面板自带的磁盘告警与 AI 清理能力，并做好备份。
+
 ## 项目是什么
 
 - 用途：为 Ubuntu/Linux + 宝塔服务器提供轻量、只读优先的磁盘空间监控、占用分析、快照趋势、异常增长发现和安全清理**预览**。
@@ -169,5 +173,6 @@ python3 -m venv .venv
 
 ## 版本信息
 
-- Current Version: v0.2.1
-- GitHub（私有）：<https://github.com/xulongzhuiyi/DiskSentry>
+- 当前版本：**v0.1（实验原型，非成熟产品）**
+- 开源许可：MIT（完全开放）
+- GitHub：<https://github.com/xulongzhuiyi/DiskSentry>
