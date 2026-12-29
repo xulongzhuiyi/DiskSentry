@@ -95,3 +95,30 @@ def test_plan_without_enabled_rules_is_empty(planned_server, settings, tmp_path)
     plan = create_plan(planned_server)
     assert plan.status == CleanupPlan.Status.EMPTY
     assert plan.file_count == 0
+    assert "没有启用的清理规则" in plan.note
+
+
+@pytest.mark.django_db
+def test_plan_with_missing_root_explains_empty_result(planned_server, settings, tmp_path):
+    missing_root = tmp_path / "does-not-exist"
+    rules = tmp_path / "missing-root.toml"
+    rules.write_text(
+        f"""
+schema_version = 1
+
+[[rules]]
+id = "missing-rule"
+enabled = false
+root = "{missing_root}"
+include = ["*.log"]
+min_age_days = 30
+keep_newest = 0
+group_by = "none"
+""",
+        encoding="utf-8",
+    )
+    settings.DISKSENTRY_RULES_PATH = rules
+    plan = create_plan(planned_server, rule_ids=["missing-rule"])
+    assert plan.status == CleanupPlan.Status.EMPTY
+    assert "根目录不存在" in plan.note
+    assert str(missing_root) in plan.note

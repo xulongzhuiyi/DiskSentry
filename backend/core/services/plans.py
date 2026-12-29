@@ -68,6 +68,32 @@ def enabled_rule_ids(summary: dict) -> list[str]:
     ]
 
 
+def _empty_plan_reason(summary: dict, selected: list[str]) -> str:
+    roots = {
+        str(item.get("id")): str(item.get("root") or "")
+        for item in summary.get("rules") or []
+    }
+    missing: list[str] = []
+    for warning in summary.get("warnings") or []:
+        text = str(warning)
+        if "root 当前不存在" not in text:
+            continue
+        for rule_id in selected:
+            if text.startswith(f"规则 {rule_id}:") and rule_id not in missing:
+                missing.append(rule_id)
+                break
+    if missing:
+        details = "；".join(
+            f"规则 {rule_id} 的根目录不存在：{roots.get(rule_id, '')}".rstrip("：")
+            for rule_id in missing
+        )
+        return f"未生成清理内容：{details}。"
+    return (
+        "未生成清理内容：没有找到符合年龄/大小条件的候选文件，"
+        "或文件都被 keep_newest 保留策略排除了。"
+    )
+
+
 def _save_empty(server: Server, snapshot, trigger: str, note: str, error: str = "") -> CleanupPlan:
     return CleanupPlan.objects.create(
         server=server,
@@ -100,7 +126,10 @@ def create_plan(
             server,
             snapshot,
             trigger,
-            note or "规则配置中没有启用的清理规则；请编辑 config/rules.toml 后重试。",
+            (
+                "未生成清理内容：当前没有启用的清理规则。请到“清理规则”页选择具体规则生成 "
+                "Dry-run 计划，或在规则配置中启用规则后重试。"
+            ),
         )
 
     if server.is_local:
@@ -138,6 +167,10 @@ def create_plan(
         raise PlanError("计划输出缺少 plan_id")
 
     file_count = int(stored.get("file_count") or 0)
+    plan_note = str(stored.get("note") or note)
+    if file_count == 0:
+        reason = _empty_plan_reason(summary, selected)
+        plan_note = f"{plan_note}；{reason}" if plan_note else reason
     return CleanupPlan.objects.create(
         server=server,
         snapshot=snapshot,
@@ -149,6 +182,6 @@ def create_plan(
         file_count=file_count,
         total_bytes=int(stored.get("total_bytes") or 0),
         risk=str(stored.get("risk") or "low")[:16],
-        note=str(stored.get("note") or note)[:4000],
+        note=plan_note[:4000],
         payload=stored,
     )

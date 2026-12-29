@@ -283,3 +283,11 @@
 - 解决方法：校验用 SSH 加 `< /dev/null`；部署用 SSH 已显式 `< "$TARBALL"`。
 - 相关文件：`scripts/deploy-agents.sh`
 - 状态：已解决
+
+## PITFALL-036：默认规则全部禁用时生成空白清理计划
+
+- 现象：服务器详情页点击“生成 Dry-run 计划”得到空计划，提示仍显示“手动生成（Dry-run，仅候选，不删除）”，看起来像故障。
+- 原因：`config/rules.toml` 默认所有规则 `enabled = false`，详情页按钮只使用已启用规则；同时示例规则 `example-app-logs` 的根目录 `/var/log/example-app` 在目标服务器不存在。
+- 解决方法：需要清理候选时进入“清理规则”页，对具体规则（例如 `rotated-logs`）点击“生成 Dry-run 计划”，或在规则配置中启用规则；空计划提示已补充明确原因。
+- 相关文件：`backend/core/services/plans.py`、`backend/core/templates/core/server_detail.html`、`config/rules.toml`
+- 状态：已修复提示与文档说明

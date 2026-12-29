@@ -41,6 +41,7 @@
   - 6 台 CentOS 系服务器的 `remote_python` 设为 `/www/server/panel/pyenv/bin/python3`（3.13.14）；徐龙-上海与徐龙-广东使用 `python3`（3.12.3）。
   - 本机演示服务器已停用，不计入 8 台。
   - **部署与首轮扫描验证（2026-12-29）**：`./scripts/deploy-agents.sh` 已把 agent 部署到全部 8 台并通过 `rules validate`；随后执行 `run_due_scans`，8 台全部 `success`（job #1028–#1035）。
+  - **空清理计划提示（2026-12-29）**：修复“默认规则禁用/规则根目录不存在导致空计划但提示不明确”的问题；广东服务器用 `rotated-logs` 生成计划 `plan-c50bf40cd61a`，命中 20 个旧 `.gz` 文件（31,559 字节）。
 
 ## 当前运行
 
