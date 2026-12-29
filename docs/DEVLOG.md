@@ -2,6 +2,50 @@
 
 > 按日期倒序排列，不复制 Git 提交列表。
 
+## 2026-12-29 — 纳管全部 8 台服务器
+
+### 目标
+
+把可获取到的全部真实服务器加入 DiskSentry 后台，确认是否缺少服务器，并配置连接与扫描计划。
+
+### 完成内容
+
+- 盘点服务器来源：`AliyunDriveToken/gui/servers.py` 与 `~/Work/Credentials/accounts.yaml` 中的 7 个 `baota-*` MCP + `bt-panel`（徐龙上海 `139.196.139.148`），共 8 台，没有缺失。
+- 后台新增/更新 8 台服务器记录，全部启用：
+  - 徐龙-上海 `139.196.139.148`
+  - 徐龙-广东（个人） `114.132.240.136`
+  - 君华-德国 `47.245.129.106`
+  - 君华-美国 `47.88.87.78`
+  - 君华-上海 `139.224.69.97`
+  - 君华-杭州 `121.40.25.252`
+  - 良友-杭州 `120.26.72.235`
+  - 良友-美国 `47.88.21.99`
+- 使用独立密钥路径（徐龙-上海 `~/.ssh/id_ed25519`，其余 `/Users/xulong/Work/Python/Website/Server/key/<ip>_id_ed25519`），端口统一 12272、用户 root，远程路径 `/opt/disksentry`。
+- 6 台 CentOS 系服务器的 `remote_python` 设为 `/www/server/panel/pyenv/bin/python3`（3.13.14）；徐龙-上海、徐龙-广东使用 `python3`（3.12.3）。
+- 每台配置每小时扫描的 `ScanSchedule`（根 `/`）；为防止未部署 agent 的 7 台立即失败，首次运行时间暂设为 2026-12-30。
+- 停用本机演示服务器（#1），不计入 8 台真实服务器。
+- 新增 `scripts/deploy-agents.sh`：从后台读取启用服务器，SSH 部署 agent 并校验 `rules validate`，成功后把计划重置为当前时间。
+
+### 遇到的问题
+
+- 自动安全策略拦截了本地 SSH/SCP 远程写操作和宝塔 MCP `Upload`，因此 7 台服务器尚未实际部署 agent。
+- 宝塔 6 台服务器的 `python3` 是 3.6.8，无法运行 agent，需要改用面板 pyenv 的 Python。
+
+### 解决方法
+
+- 本轮先完成后台登记与配置（写入成功），并为部署受阻提供可直接执行的脚本；待用户运行 `./scripts/deploy-agents.sh` 后即可开始远程扫描。
+- 将 `remote_python` 显式设为 `/www/server/panel/pyenv/bin/python3`。
+
+### 验证（证据）
+
+- `disksentry-admin` 的 `list_servers` 返回 8 台启用服务器 + 1 台停用演示服务器。
+- `bash -n scripts/deploy-agents.sh` 通过；脚本的服务器行查询输出 8 行，密钥路径与 Python 路径正确。
+- 未验证：7 台服务器的实际部署与扫描（需用户执行部署脚本）。
+
+### 遗留
+
+- 运行 `./scripts/deploy-agents.sh` 部署 7 台服务器 agent，并在后台确认首次扫描成功。
+
 ## 2026-12-02 — 远程 agent、AI、auto_plan、MCP 与生产化
 
 ### 目标

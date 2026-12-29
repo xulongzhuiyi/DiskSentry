@@ -41,6 +41,26 @@ ssh -p <ssh-port> <user>@<host> \
 
 远程命令由后台通过 SSH 执行，不使用 `shell=True`，所有参数经过校验与 `shlex.quote`。
 
+### 2.2 批量部署已登记的服务器
+
+后台登记好服务器后，可在本机运行：
+
+```bash
+./scripts/deploy-agents.sh
+```
+
+脚本会：
+
+1. 打包 `src/disksentry`、`pyproject.toml`、`config/rules.toml`；
+2. 从 Django 后台读取所有启用且非本机的服务器（按记录顺序）；
+3. 使用各服务器的 `ssh_port` / `ssh_user` / `ssh_key_path` 将 agent 解压到 `/opt/disksentry`；
+4. 用各服务器的 `remote_python` 执行 `rules validate`；
+5. 把部署成功服务器的 `ScanSchedule.next_run_at` 重置为当前时间，等待调度器扫描。
+
+注意：宝塔服务器的默认 `python3` 可能是 3.6.8（低于 agent 要求的 3.11），需要把 `Server.remote_python` 设为 `/www/server/panel/pyenv/bin/python3`（Python 3.13）或系统中其他 ≥3.11 的解释器。
+
+该脚本执行远程写操作；在 Claude Code 的自动权限模式下可能被安全策略拦截，需要用户在终端手动执行或显式授权。
+
 ## 3. 首次只读扫描
 
 ```bash

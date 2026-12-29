@@ -1,6 +1,6 @@
 # 当前状态
 
-> 更新时间：2026-12-02
+> 更新时间：2026-12-29
 
 ## 已完成
 
@@ -28,6 +28,19 @@
 - **调度与守护**：`run_due_scans` 带文件锁；macOS launchd 已安装后台守护 `com.disksentry.admin`（KeepAlive + RunAtLoad，崩溃后实测自动拉起）和调度器 `com.disksentry.scheduler`（每 5 分钟，已验证 runs=2 / exit 0），并提供 Linux systemd timer 示例。
 - **生产化配置**：SQLite/PostgreSQL 切换、Gunicorn 配置、Nginx/HTTPS 示例、systemd 服务、SQLite 备份脚本与生产清单，见 `docs/PRODUCTION.md`。
 - **测试**：后端 21 项通过；CLI 78 项通过（1 项 macOS `/proc` 跳过）；`ruff check` 通过；浏览器实测服务器详情、计划详情、规则页。
+- **服务器纳管（2026-12-29）**：后台已登记并启用全部 8 台真实服务器：
+  - 徐龙-上海 `139.196.139.148`（已部署 agent，最近扫描成功）
+  - 徐龙-广东（个人） `114.132.240.136`
+  - 君华-德国 `47.245.129.106`
+  - 君华-美国 `47.88.87.78`
+  - 君华-上海 `139.224.69.97`
+  - 君华-杭州 `121.40.25.252`
+  - 良友-杭州 `120.26.72.235`
+  - 良友-美国 `47.88.21.99`
+  - 所有服务器已配置 SSH 端口 12272、root、独立密钥路径（徐龙-上海使用 `~/.ssh/id_ed25519`，其余使用 `/Users/xulong/Work/Python/Website/Server/key/<ip>_id_ed25519`）、远程路径 `/opt/disksentry` 和扫描计划（每小时，根 `/`）。
+  - 6 台 CentOS 系服务器的 `remote_python` 设为 `/www/server/panel/pyenv/bin/python3`（3.13.14）；徐龙-上海与徐龙-广东使用 `python3`（3.12.3）。
+  - 本机演示服务器已停用，不计入 8 台。
+  - **未完成**：除徐龙-上海外，其余 7 台的 `/opt/disksentry` agent 尚未部署（自动安全策略拦截了远程 shell 写操作和宝塔 MCP 上传）。已新增 `scripts/deploy-agents.sh`，需用户在本机执行以完成部署并把扫描计划重置为立即可运行；当前这 7 台的计划首次运行时间暂设为 2026-12-30，以避免扫描失败告警。
 
 ## 当前运行
 
@@ -37,6 +50,7 @@
 
 ## 下一步
 
+0. **完成 7 台服务器的 agent 部署**：在本机运行 `./scripts/deploy-agents.sh`（会提示逐台 SSH 部署 `/opt/disksentry` 并校验规则），之后调度器会自动开始扫描，或在后台逐台点击“立即只读扫描”。
 1. **定时任务已安装**：`com.disksentry.admin`（后台守护）与 `com.disksentry.scheduler`（每 5 分钟）均由 launchd 托管；日志在 `backend/data/logs/`。
 2. **Claude Desktop 已接入**：`disksentry-admin` 已在 Claude Desktop 中加载，`list_servers` 实测返回两台服务器；后续可直接让 Claude 查询快照、异常和扫描历史。
 3. **启用清理规则**：默认 `config/rules.toml` 没有启用规则；确认哪些示例规则可用于自动计划后，把 `enabled` 改为 `true`（仍只生成 Dry-run）。
